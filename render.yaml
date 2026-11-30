@@ -3,10 +3,10 @@ services:
     name: pairvoice
     runtime: node
     branch: main
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
         value: production
@@ -30,6 +30,10 @@ services:
         sync: false
       - key: PAIRVOICE_OWNER_EMAIL
         sync: false
+      - key: PAIRVOICE_EDGE_SHARED_SECRET
+        sync: false
+      - key: PAIRVOICE_CREDENTIAL_ENCRYPTION_KEY
+        sync: false
       - key: PAYPAL_MODE
         sync: false
       - key: PAYPAL_CLIENT_ID
@@ -43,7 +47,7 @@ services:
     name: pairvoice-staging
     runtime: node
     branch: phase-2-production-workflow
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass
