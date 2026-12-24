@@ -261,7 +261,7 @@ export function participantInvitePath(campaign:string,partnerCode:string,lang:Ui
 }
 export const partnerReadyStates=['PAIRED','READINESS_PENDING'] as const;
 export function isPreparingPair(state:string){return (partnerReadyStates as readonly string[]).includes(state)}
-export function isConnectedPair(state:string){return ['PAIRED','READINESS_PENDING','READY','RECORDING','REWORK_REQUIRED','SUBMITTED','APPROVED','PAYABLE','PAID'].includes(state)}
+export function isConnectedPair(state:string){return ['PAIRED','READINESS_PENDING','READY','RECORDING','REWORK_REQUIRED','SUBMITTED','INTERNAL_QA','CLIENT_QA','APPROVED','PAYABLE','PAID'].includes(state)}
 
 const LEDGER_ES:Record<string,string>={CAMPAIGN_EARNING:'Ganancia del proyecto',REFERRAL_EARNING:'Ganancia por recomendación',PAYOUT:'Pago',ADJUSTMENT:'Ajuste',REVERSAL:'Reversión'};
 const PAYOUT_ES:Record<string,string>={REQUESTED:'Solicitado',PROCESSING:'En proceso',PAID:'Pagado',FAILED:'Fallido',CANCELLED:'Cancelado'};

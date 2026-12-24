@@ -1,7 +1,8 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {clientApprovalEvidenceRequired,hasClientApprovalEvidence} from '../../../lib/funcrowd-phase1';
 
-type Pair={id:string;publicCode:string;state:string;campaign:{slug:string;name:string}|null;members:{role:string;name:string;email:string}[]};
+type Pair={id:string;publicCode:string;state:string;campaign:{slug:string;name:string;provider:string|null}|null;members:{role:string;name:string;email:string}[]};
 
 export default function QaConsole(){
  const[pairs,setPairs]=useState<Pair[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState('');
@@ -9,16 +10,21 @@ export default function QaConsole(){
  useEffect(()=>{void load()},[load]);
  async function review(pair:Pair,decision:'APPROVED'|'REWORK_REQUIRED'|'REJECTED'){
   const stage=pair.state==='CLIENT_QA'?'CLIENT':'INTERNAL';
-  const notes=window.prompt(decision==='APPROVED'?'Review notes (optional):':'Reason / instructions:')||'';
+  const evidenceRequired=clientApprovalEvidenceRequired(pair.campaign?.provider,stage,decision);
+  const externalReference=evidenceRequired?window.prompt('Enter the actual FunCrowd / buyer acceptance reference for this submission (not a password or participant identifier):'):null;
+  if(evidenceRequired&&!externalReference?.trim())return;
+  const notes=window.prompt(evidenceRequired?'Describe how you verified buyer acceptance of this attempt. Do not enter sensitive recording content.':decision==='APPROVED'?'Review notes (optional):':'Reason / instructions:');
+  if(notes===null)return;
+  if(evidenceRequired&&!hasClientApprovalEvidence(externalReference,notes)){setError('A valid provider acceptance reference and confirmation notes are required.');return}
   if(decision!=='APPROVED'&&!notes.trim())return;
   setBusy(pair.id);setError('');
-  const r=await fetch('/api/admin/qa',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId:pair.id,stage,decision,notes,idempotencyKey:`qa:${pair.id}:${stage}:${crypto.randomUUID()}`})});
+  const r=await fetch('/api/admin/qa',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId:pair.id,stage,decision,notes,externalReference,idempotencyKey:`qa:${pair.id}:${stage}:${crypto.randomUUID()}`})});
   const d=await r.json();setBusy('');
   if(!r.ok){setError(d.error||'Review failed.');return}await load();
  }
  return <main style={{maxWidth:1100,margin:'0 auto',padding:'32px 20px'}}>
   <div className="logo">PAIR<span>VOICE</span></div><p className="eyebrow">ADMIN · QA</p><h1>Review <em>without bypassing history.</em></h1>
-  <p>Every decision uses the dedicated review workflow and leaves review, activity, audit and financial evidence.</p>
+  <p>Participant submission is not buyer acceptance. For FunCrowd, verify the current submission against authorized provider evidence before recording client approval; only then can earnings be created.</p>
   {error&&<p className="error">{error}</p>}
   <div className="opportunityGrid" style={{marginTop:24}}>
    {pairs.map(p=><article className="opportunityCard" key={p.id}><small>{p.state.replaceAll('_',' ')}</small><h3>{p.publicCode}</h3><p>{p.campaign?.name||'Campaign'}</p><p>{p.members.map(m=>m.role+': '+m.name).join(' · ')}</p>
