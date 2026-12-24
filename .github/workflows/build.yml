@@ -71,3 +71,5 @@ jobs:
           done
       - name: Backup and restore drill
         run: docker exec -i -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" bash -s < scripts/verify-backup-restore.sh
+      - name: Verify concurrent existing-partner requests
+        run: bash scripts/verify-existing-partner-concurrency.sh
