@@ -24,7 +24,9 @@ export async function GET(req:NextRequest){
  const {data,error}=await ctx.db.from('work_provider_runs').select('id,state').eq('pair_id',pairId).in('state',['READY','LAUNCHING','IN_PROGRESS','SUBMITTED','REWORK_REQUIRED','MANUAL_REVIEW']).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error)return NextResponse.json({error:'Unable to load work access.'},{status:500});
  if(!data)return NextResponse.json({error:'Work access has not been prepared yet.'},{status:409});
- return NextResponse.json({runId:data.id,state:data.state,pairState:'READY'});
+ const {data:pair,error:pairError}=await ctx.db.from('pairs').select('state').eq('id',pairId).maybeSingle();
+ if(pairError||!pair)return NextResponse.json({error:'Unable to load pair state.'},{status:500});
+ return NextResponse.json({runId:data.id,state:data.state,pairState:pair.state});
 }
 
 export async function POST(req:NextRequest){

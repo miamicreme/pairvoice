@@ -1,6 +1,7 @@
 import{NextRequest,NextResponse}from'next/server';
 import{isValidEmail,normalizeEmail,normalizePhone}from'../../../lib/validation';
 import{serviceClient}from'../../../lib/supabase-server';
+import{publicSignupResponse}from'../../../lib/signup-response';
 
 export async function POST(req:NextRequest){
  try{
@@ -42,7 +43,8 @@ export async function POST(req:NextRequest){
    error:data.error||'Unable to complete signup.',
    ...(data.code?{code:data.code}:{})
   },{status:response.status});
-  let partnerLinkStatus:string|undefined;
+  if(data?.ok!==true)return NextResponse.json({error:'Unable to complete signup.'},{status:502});
+  let partnerLinkStatus:'PENDING'|'NEEDS_RETRY'|undefined;
   if(b.partnerCode){
    const db=serviceClient();
    const {data:participant}=await db.from('participants').select('id').eq('email',email).maybeSingle();
@@ -58,7 +60,7 @@ export async function POST(req:NextRequest){
     }else partnerLinkStatus='PENDING';
    }else partnerLinkStatus='NEEDS_RETRY';
   }
-  return NextResponse.json({...data,...(partnerLinkStatus?{partnerLinkStatus}:{})});
+  return NextResponse.json(publicSignupResponse(data,partnerLinkStatus));
  }catch(e){
   console.error(e);
   return NextResponse.json({error:'Unable to complete signup.'},{status:500});

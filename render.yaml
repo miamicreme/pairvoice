@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: PAIRVOICE_ENVIRONMENT
+        value: production
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
@@ -54,6 +56,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: PAIRVOICE_ENVIRONMENT
+        value: staging
       - key: NEXT_PUBLIC_SUPABASE_URL
         sync: false
       - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY

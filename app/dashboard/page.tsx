@@ -1,18 +1,22 @@
 import {redirect} from 'next/navigation';
 import Link from 'next/link';
+import {headers} from 'next/headers';
+import {dashboardPath,signinPath,signupFromNext,uiLanguage,queryValue,type Query} from '../../lib/locale-navigation';
 import {sessionClient} from '../../lib/supabase-server';
 import PartnerPoolButton from '../../components/PartnerPoolButton';
 import WorkAccessCard from '../../components/WorkAccessCard';
 import ExistingPartnerLink from '../../components/ExistingPartnerLink';
 import CampaignConsentCard from '../../components/CampaignConsentCard';
 
-export default async function Dashboard({searchParams}:{searchParams?:Promise<{campaign?:string;partnerCode?:string}>}){
- const q=searchParams?await searchParams:{},handoffCampaign=String(q.campaign||'').trim(),handoffPartnerCode=String(q.partnerCode||'').trim().toUpperCase();
+export default async function Dashboard({searchParams}:{searchParams?:Promise<Query>}){
+ const q=searchParams?await searchParams:{},handoffCampaign=queryValue(q.campaign).trim(),handoffPartnerCode=queryValue(q.partnerCode).trim().toUpperCase();
+ const lang=uiLanguage(queryValue(q.lang),(await headers()).get('accept-language')||'');
+ const next=dashboardPath(handoffCampaign,handoffPartnerCode,lang);
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
- if(!data.user)redirect('/?signin=1');
+ if(!data.user)redirect(signinPath(next,lang));
  const db=auth;
  const {data:p}=await db.from('participants').select('id,first_name,email,country_code,primary_language_code,phone,phone_verified_at').eq('auth_user_id',data.user.id).maybeSingle();
- if(!p)redirect('/?auth=join-first');
+ if(!p)redirect(signupFromNext(next,lang));
  const [{data:pool},{count:approvedJobs},{count:referrals}]=await Promise.all([
   db.from('partner_pool').select('status').eq('participant_id',p.id).maybeSingle(),
   db.from('pair_members').select('pair_id,pairs!inner(state)',{count:'exact',head:true}).eq('pairs.state','APPROVED'),

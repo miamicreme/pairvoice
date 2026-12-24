@@ -1,5 +1,14 @@
 import {NextResponse} from 'next/server';
+import {createClient} from '@supabase/supabase-js';
+import {healthStatus} from '../../../lib/health';
+
+export const dynamic='force-dynamic';
+
 export async function GET(){
- const configured=Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
- return NextResponse.json({ok:configured,service:'pairvoice',environment:'production',databaseConfigured:configured},{status:configured?200:503});
+ const status=await healthStatus(process.env,async(url,key,signal)=>{
+  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {error}=await db.rpc('public_opportunities').abortSignal(signal);
+  return !error;
+ });
+ return NextResponse.json(status,{status:status.ok?200:503,headers:{'Cache-Control':'no-store'}});
 }
