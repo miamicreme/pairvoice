@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {sessionClient} from '../../../lib/supabase-server';
+import {safeReturnPath,languageFromReturnPath,signinPath,signupFromNext} from '../../../lib/locale-navigation';
 
 function publicOrigin(req:NextRequest){
  const configured=(process.env.NEXT_PUBLIC_SITE_URL||'').replace(/\/$/,'');
@@ -9,9 +10,9 @@ function publicOrigin(req:NextRequest){
 
 export async function GET(req:NextRequest){
  const u=new URL(req.url),code=u.searchParams.get('code'),requested=u.searchParams.get('next')||'/dashboard';
- const next=requested.startsWith('/')&&!requested.startsWith('//')&&!/[\\\u0000-\u001f\u007f]/.test(requested)?requested:'/dashboard';
+ const next=safeReturnPath(requested),lang=languageFromReturnPath(next,u.searchParams.get('lang'),req.headers.get('accept-language')||'');
  const origin=publicOrigin(req);
- if(!code)return NextResponse.redirect(new URL('/?auth=invalid',origin));
+ if(!code)return NextResponse.redirect(new URL(signinPath(next,lang,'invalid'),origin));
  try{
   const auth=await sessionClient();
   const {data,error}=await auth.auth.exchangeCodeForSession(code);
@@ -19,10 +20,10 @@ export async function GET(req:NextRequest){
   const {error:claimError}=await auth.rpc('claim_pairvoice_identity_self');
   if(claimError){
    if(String(claimError.message).includes('early_access_identity_not_found')){
-    return NextResponse.redirect(new URL('/?auth=join-first',origin));
+    return NextResponse.redirect(new URL(signupFromNext(next,lang),origin));
    }
    throw claimError;
   }
   return NextResponse.redirect(new URL(next,origin));
- }catch(e){console.error(e);return NextResponse.redirect(new URL('/?auth=failed',origin))}
+ }catch(e){console.error(e);return NextResponse.redirect(new URL(signinPath(next,lang,'failed'),origin))}
 }

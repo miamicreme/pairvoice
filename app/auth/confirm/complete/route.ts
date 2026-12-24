@@ -1,14 +1,15 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {sessionClient,serviceClient} from '../../../../lib/supabase-server';
+import {safeReturnPath,languageFromReturnPath,signinPath,signupFromNext} from '../../../../lib/locale-navigation';
 
 function origin(req:NextRequest){const configured=(process.env.NEXT_PUBLIC_SITE_URL||'').replace(/\/$/,'');return configured&&!/localhost/i.test(configured)?configured:req.nextUrl.origin}
-function safe(v:FormDataEntryValue|null){const s=String(v||'/dashboard');return s.startsWith('/')&&!s.startsWith('//')&&!/[\\\u0000-\u001f\u007f]/.test(s)?s:'/dashboard'}
-
 export async function POST(req:NextRequest){
  const base=origin(req);
+ let next='/dashboard',lang:'en'|'es'='en';
  try{
-  const form=await req.formData(),tokenHash=String(form.get('token_hash')||''),next=safe(form.get('next')),type=form.get('type')==='signup'?'signup':'magiclink';
-  if(!tokenHash)return NextResponse.redirect(new URL('/?auth=invalid',base),303);
+  const form=await req.formData(),tokenHash=String(form.get('token_hash')||''),type=form.get('type')==='signup'?'signup':'magiclink';
+  next=safeReturnPath(form.get('next'));lang=languageFromReturnPath(next,form.get('lang'),req.headers.get('accept-language')||'');
+  if(!tokenHash)return NextResponse.redirect(new URL(signinPath(next,lang,'invalid'),base),303);
 
   const auth=await sessionClient();
   const verified=await auth.auth.verifyOtp({token_hash:tokenHash,type} as any);
@@ -20,12 +21,12 @@ export async function POST(req:NextRequest){
   if(lookupError)throw lookupError;
   if(!participant){
    await auth.auth.signOut();
-   return NextResponse.redirect(new URL('/?auth=join-first',base),303);
+   return NextResponse.redirect(new URL(signupFromNext(next,lang),base),303);
   }
   if(participant.auth_user_id&&participant.auth_user_id!==user.id){
    console.error('AUTH_IDENTITY_CONFLICT',{participantId:participant.id,userId:user.id});
    await auth.auth.signOut();
-   return NextResponse.redirect(new URL('/?auth=identity-conflict',base),303);
+   return NextResponse.redirect(new URL(signinPath(next,lang,'identity-conflict'),base),303);
   }
 
   // Claim through the authenticated RPC first so RLS/business invariants remain
@@ -39,6 +40,6 @@ export async function POST(req:NextRequest){
  }catch(e){
   try{const auth=await sessionClient();await auth.auth.signOut()}catch{}
   console.error('auth confirmation failure',e);
-  return NextResponse.redirect(new URL('/?auth=failed',base),303);
+  return NextResponse.redirect(new URL(signinPath(next,lang,'failed'),base),303);
  }
 }

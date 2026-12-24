@@ -1,15 +1,18 @@
 import {redirect} from 'next/navigation';
+import {headers} from 'next/headers';
+import {signinPath,localPath,queryValue,uiLanguage,type Query} from '../../lib/locale-navigation';
 import {sessionClient} from '../../lib/supabase-server';
 import WalletActions from '../../components/WalletActions';
 
 const money=(cents:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency}).format(cents/100);
 
-export default async function WalletPage(){
+export default async function WalletPage({searchParams}:{searchParams?:Promise<Query>}){
+ const q=searchParams?await searchParams:{},lang=uiLanguage(queryValue(q.lang),(await headers()).get('accept-language')||'');
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
- if(!data.user)redirect('/?signin=1');
+ if(!data.user)redirect(signinPath(localPath('/wallet',{lang}),lang));
  const db=auth;
  const {data:p}=await db.from('participants').select('id,first_name').eq('auth_user_id',data.user.id).maybeSingle();
- if(!p)redirect('/?auth=join-first');
+ if(!p)redirect(localPath('/join',{lang}));
  const [{data:ledger},{data:payouts},{data:methods}]=await Promise.all([
   db.from('ledger_entries').select('id,entry_type,amount_cents,currency,created_at').eq('participant_id',p.id).order('created_at',{ascending:false}).limit(20),
   db.from('payouts').select('id,amount_cents,currency,state,provider,created_at').eq('participant_id',p.id).order('created_at',{ascending:false}).limit(10),

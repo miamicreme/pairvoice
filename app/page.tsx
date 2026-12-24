@@ -16,12 +16,12 @@ const sortOpportunities=(ops:PublicOpportunity[],market:string)=>[...ops].sort((
 export default async function Home({searchParams}:{searchParams:Promise<{lang?:string}>}){
  const [sp,h,ops]=await Promise.all([searchParams,headers(),getPublicOpportunities()]);
  const acceptLanguage=h.get('accept-language')||'en-US';
- const market=marketForLocale(acceptLanguage);
+ const market=sp.lang==='es'?'ES':marketForLocale(acceptLanguage);
  const es=sp.lang==='es'||(!sp.lang&&acceptLanguage.toLowerCase().startsWith('es'));
  const sorted=sortOpportunities(ops,market);
  const featured=sorted.find(o=>o.countryCode===market)||sorted[0]||null;
  const featuredPayout=featured?.participantPayoutCents!=null?money(featured.participantPayoutCents,featured.payoutCurrency):null;
- const joinHref=(slug:string)=>'/join?campaign='+encodeURIComponent(slug)+(es?'&lang=es':'')+'#signup-form';
+ const joinHref=(slug:string)=>'/join?campaign='+encodeURIComponent(slug)+'&lang='+(es?'es':'en')+'#signup-form';
  const earlyHref=es?'/join?lang=es&market=ES':'/join?lang=en&market=US';
 
  const t=es?{
@@ -67,8 +67,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
    <a className="logo" href={es?'/?lang=es':'/'} aria-label="PairVoice home">PAIR<span>VOICE</span></a>
    <div className="navlinks"><a href="#gigs">{t.work}</a><a href="#how">{t.how}</a><a href="#faq">{t.faq}</a></div>
    <div className="navright">
-    <div className="langToggle" aria-label="Language"><a className={!es?'active':''} href="/">EN</a><a className={es?'active':''} href="/?lang=es">ES</a></div>
-    <a className="navsignin" href="/signin">{t.signIn}</a>
+    <div className="langToggle" aria-label="Language"><a className={!es?'active':''} href="/?lang=en">EN</a><a className={es?'active':''} href="/?lang=es">ES</a></div>
+    <a className="navsignin" href={es?'/signin?lang=es':'/signin?lang=en'}>{t.signIn}</a>
     <a className="navcta" href={featured?joinHref(featured.slug):earlyHref}>{t.qualify}</a>
    </div>
   </nav>
@@ -156,11 +156,11 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
 
   <section className="finalOffer">
    <div><div className="eyebrow">{t.finalEyebrow}</div><h2>{t.finalTitle}</h2><p>{t.finalBody}</p></div>
-   <aside className="finalOfferAction">{featuredPayout&&<strong>{featuredPayout}</strong>}{featured&&<span>{featured.name}</span>}{featured?<TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.finalCta} →</TrackedGigLink>:<a href={es?'/join?lang=es':'/join'}>{t.create} →</a>}<small>{es?'Gratis para entrar · Sin tarjeta':'Free to join · No card required'}</small></aside>
+   <aside className="finalOfferAction">{featuredPayout&&<strong>{featuredPayout}</strong>}{featured&&<span>{featured.name}</span>}{featured?<TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.finalCta} →</TrackedGigLink>:<a href={earlyHref}>{t.create} →</a>}<small>{es?'Gratis para entrar · Sin tarjeta':'Free to join · No card required'}</small></aside>
   </section>
 
   {featured&&<div className="mobileConversionBar"><div>{featuredPayout&&<strong>{featuredPayout}</strong>}<span>{featured.name}</span></div><TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.qualify} →</TrackedGigLink></div>}
 
-  <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div><span>© 2026 PairVoice</span></footer>
+  <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href={es?'/privacy?lang=es':'/privacy?lang=en'}>{es?'Privacidad':'Privacy'}</a><a href={es?'/terms?lang=es':'/terms?lang=en'}>{es?'Términos':'Terms'}</a></div><span>© 2026 PairVoice</span></footer>
  </main>;
 }
