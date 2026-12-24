@@ -36,3 +36,22 @@ Canonical live deployment before this change: 65507b7274281ad4d8d3317caeada637fe
 - Provider-confirmed submission reference/report and accepted/rework/rejected notifications (manual process until authorized integration is available).
 - Dedicated PayPal sandbox client ID, secret, webhook ID and receiver; no fake settlement.
 - Two controlled separate participant inboxes, authorized QA admin, and isolated test campaign for three complete runtime cycles. Never send test recordings to real client projects.
+
+## Documented in-app workflow (historical user-supplied guide, reviewed October 2026)
+The illustrated FunCrowd Workflow Transcript and User Manual v2 was reconstructed from the owner's videos: it shows guidance and historical chat, not a successful authenticated live run. This detail is therefore an operating checklist to reconfirm for each current buyer campaign, not guaranteed UI or rules.
+
+| Checkpoint | Participant / operator action | Evidence or exception |
+|---|---|---|
+| Samples | Each participant separately submits the organizer-requested sample and gets approval before paid recording. | Approved A and B; no duplicate participation. |
+| Phone readiness | Both use supported phones, quiet separate places, Wi-Fi, adequate battery/storage, microphone permissions. | Each confirms campaign-specific setup; verify the older 4 GB guidance with buyer. |
+| Account/profile | Register or use the assigned account; verify email; nickname/full name and profile/resume as required. | Both working profiles, correct provider registration emails (not passwords). |
+| Project access | Project menu, use current full invitation supplied by organizer, join prescribed task, verify Available/Processing. | Correct project membership for both. Code is not partner invitation. |
+| Topics | Obtain the current approved topic list and choose the required distinct topics; send for approval if required. | Approval and duration rules, not historical example task IDs or codes. |
+| Partner connection | Recorder 2 shares exact FunCrowd registration email; Recorder 1 uses Partner to invite; Recorder 2 accepts. | Both connected to the same project and pair. |
+| Consent/start | Follow app consent/signature prompts, full name matching nickname if asked; Recorder 1 chooses topic and starts the call; Recorder 2 accepts. | Correct topic/session; both consent. |
+| Each conversation | Required opening phrase/recorder number/topic per buyer, natural balanced unscripted exchange, approved duration, no unwanted noise, keep app active. | Topic, actual duration, upload status, issue/rework. |
+| Upload | End call, open upload list, upload and verify uploaded state. Keep screen active. Play back only as authorized. Do not unintentionally use destructive re-record control. | All required distinct topics uploaded, no missing/corrupt files. |
+| PairVoice claim | Return and report completion of current attempt. | Participant claim only; review, don't pay. |
+| Provider acceptance | Operator reconciles authorized report, all seven sessions, approval/rework/rejection. | Store current acceptance reference and verification notes; approval alone triggers ledger. |
+
+Known differences: US historical guide says hold phone like normal call, while Spain supplied instructions say phone on table 10–20 cm away; never mix setup rules. Historical duration and topic-list counts conflict; use the applicable current version confirmed by buyer. Never copy historical credentials or compensation into a new campaign. Session-level provider reporting is currently a manual operations checklist, not yet a persisted PairVoice per-topic tracker.
