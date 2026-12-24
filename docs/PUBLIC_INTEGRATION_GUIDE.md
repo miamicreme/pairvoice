@@ -20,3 +20,5 @@ The returning-gig dashboard filters out prior enrollments, nonmatching markets/l
 PairVoice owns account, enrollment, partner, consent/readiness, work-attempt handoff and review. FunCrowd owns provider-side account, project, topics, calls and uploads. An authorized operator reconciles the provider evidence; no verified public FunCrowd API, webhook, SDK, SLA, automatic acceptance or project deep-link contract is claimed. Do not use internal authenticated endpoints as third-party integration APIs. No real credentials, audio, emails or invite codes belong in public documentation.
 
 Before adding a provider: obtain authorization, define versioned market/language/eligibility/device and recording rules, samples, separate consent, access scope and capacity, project/attempt references, evidence and correction path, support escalation and a test environment. For more detail see FUNCROWD_PHASE_1_OPERATIONS.md (internal operational reference).
+
+Release checklist and participant-experience engineering record: [PARTICIPANT_EXPERIENCE_RELEASE.md](PARTICIPANT_EXPERIENCE_RELEASE.md).
