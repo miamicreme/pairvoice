@@ -9,7 +9,13 @@ import ExistingPartnerLink from '../components/ExistingPartnerLink';
 import Dashboard from '../app/dashboard/page';
 import WalletPage from '../app/wallet/page';
 
-const state=vi.hoisted(()=>({user:{id:'verified-session-user'} as {id:string}|null,acceptLanguage:'en-US',pairState:'READINESS_PENDING',serviceRpc:vi.fn(),sessionRpc:vi.fn(),participant: {id:'authenticated-participant',first_name:'QA',email:'qa@example.test'},walletRows:[{currency:'USD',earned_cents:'3000',paid_cents:'1000',available_cents:2000,balance_revision:'fixture-1'}] as any,summaryFailure:false,filters:[] as Array<{table:string;method:string;args:unknown[]}>}));
+const state=vi.hoisted(()=>({user:{id:'verified-session-user'} as {id:string}|null,acceptLanguage:'en-US',pairState:'READINESS_PENDING',serviceRpc:vi.fn(),sessionRpc:vi.fn(),participant: {id:'authenticated-participant',first_name:'QA',email:'qa@example.test',country_code:'ES',primary_language_code:'es'},walletRows:[{currency:'USD',earned_cents:'3000',paid_cents:'1000',available_cents:2000,balance_revision:'fixture-1'}] as any,summaryFailure:false,filters:[] as Array<{table:string;method:string;args:unknown[]}>}));
+vi.mock('./public-marketplace',()=>({getPublicOpportunities:async()=>[
+ {slug:'es-spain-v1',name:'Already joined',countryCode:'ES',languageCode:'es',requirements:{}},
+ {slug:'es-new',name:'New Spain gig',countryCode:'ES',languageCode:'es',sessionCount:3,requirements:{}},
+ {slug:'qa-test',name:'Mock gig',countryCode:'ES',languageCode:'es',requirements:{}},
+ {slug:'us-new',name:'Wrong market gig',countryCode:'US',languageCode:'en',requirements:{}}
+]}));
 vi.mock('next/headers',()=>({headers:async()=>({get:()=>state.acceptLanguage})}));
 vi.mock('next/navigation',()=>({redirect:(path:string)=>{throw new Error('redirect:'+path)}}));
 vi.mock('next/link',()=>({default:({href,children,...props}:{href:string;children:ReactNode;className?:string;prefetch?:boolean})=><a href={href} className={props.className}>{children}</a>}));
@@ -18,7 +24,7 @@ vi.mock('./supabase-server',()=>{
  function from(table:string){
   const rows:Record<string,any>={
    participants:{data:state.participant},partner_pool:{data:null},pair_members:{data:[{pair_id:'pair'}],count:0},
-   referral_relationships:{count:1},campaign_enrollments:{data:[{id:'enrollment'}]},
+   referral_relationships:{count:1},campaign_enrollments:{data:[{id:'enrollment',campaigns:{slug:'es-spain-v1'}}]},
    pairs:{data:[{id:'pair',public_code:'QA123',state:state.pairState,campaigns:{name:'Spain Spanish Conversation Recording',slug:'es-spain-v1'}}]},
    ledger_entries:{data:[{id:'earn',entry_type:'CAMPAIGN_EARNING',amount_cents:3000,currency:'USD'}]},
    payouts:{data:[{id:'payout',amount_cents:1000,currency:'USD',state:'PAID'}]},
@@ -72,12 +78,27 @@ describe('server and participant component markup without external database',()=
   const html=render(await Dashboard({searchParams:Promise.resolve({lang:'es'})}));
   expect(html).toContain('lang="es"');expect(html).toContain('Preparando tu proyecto');
   expect(html).toContain('Hola QA');expect(html.match(/href="\/wallet\?lang=es"/g)).toHaveLength(2);
-  expect(html).not.toContain('Find a partner');expect(html).not.toContain('YOUR PAIRVOICE');
+  expect(html).toContain('Revisa antes de trabajar');expect(html).toContain('Cargando los documentos del proyecto');expect(html).not.toContain('Find a partner');expect(html).not.toContain('YOUR PAIRVOICE');
  });
  it('passes Spanish to active work card and localizes the campaign name',async()=>{
   state.pairState='RECORDING';
   const html=render(await Dashboard({searchParams:Promise.resolve({lang:'es'})}));
   expect(html).toContain('data-work-lang="es"');expect(html).toContain('Grabación de conversaciones en español de España');expect(html).toContain('Continúa tu proyecto activo');
+ });
+ it.each(['APPROVED','PAYABLE','PAID','PAYMENT_FAILED'])('retains approved work in %s and offers only new matching gigs',async (pairState)=>{
+  state.pairState=pairState;
+  const html=render(await Dashboard({searchParams:Promise.resolve({lang:'en'})}));
+  expect(html).toContain('Find your next gig');expect(html).toContain('Work approved');expect(html).toContain('1 approved gig');expect(html).toContain('New Spain gig');
+  expect(html).not.toContain('Already joined');expect(html).not.toContain('Mock gig');expect(html).not.toContain('Wrong market gig');expect(html).not.toContain('Find a partner');
+ });
+ it.each(['SUBMITTED','INTERNAL_QA','CLIENT_QA'])('shows review, not recording, in %s',async (pairState)=>{
+  state.pairState=pairState;
+  const html=render(await Dashboard({searchParams:Promise.resolve({lang:'en'})}));
+  expect(html).toContain('Your gig is in review');expect(html).not.toContain('New Spain gig');expect(html).not.toContain('Continue your active gig');
+ });
+ it('shows rework as a specific action',async()=>{
+  state.pairState='REWORK_REQUIRED';
+  expect(render(await Dashboard({searchParams:Promise.resolve({lang:'en'})}))).toContain('Make the requested correction');
  });
  it('uses server verified participant ID for partner-handoff RPC only after auth',async()=>{
   const params={lang:'es',campaign:'es-spain-v1',partnerCode:'qa123',requester:'untrusted-query'};

@@ -6,7 +6,7 @@ import {LandingTelemetry,TrackedGigLink} from '../components/MarketplaceClientBi
 
 export const metadata:Metadata={
  title:'Get Paid to Talk | PairVoice',
- description:'Browse paid voice gigs, see payout and requirements before you start, connect your partner, record, submit, and track approval and payment.'
+ description:'Find voice gigs, connect your partner, follow a clear recording and review workflow, and return for new matching opportunities.'
 };
 
 const marketForLocale=(l:string)=>{const first=(l||'en-US').split(',')[0].split(';')[0].trim().replace('_','-');const p=first.split('-');return(p[1]||'').toUpperCase()||'UNKNOWN'};
@@ -32,35 +32,35 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
  const t=es?{
   work:'Proyectos',how:'Cómo funciona',faq:'Preguntas',signIn:'Entrar',create:'Crear cuenta',
   eyebrow:'PROYECTOS DE VOZ REMUNERADOS · GRATIS PARA ENTRAR',title:'Hablad.',accent:'Grabad. Cobrad.',
-  lead:'PairVoice convierte una conversación con alguien que ya conoces en un flujo de trabajo claro: mira el pago, comprueba si calificas, sigue las instrucciones y cobra después de la aprobación.',
+  lead:'PairVoice facilita el trabajo de voz: encuentra un proyecto compatible, conecta con tu compañero, sigue instrucciones claras y vuelve con la misma cuenta para nuevas oportunidades.',
   qualify:'Ver si califico',all:'Ver proyectos',available:'DISPONIBLE AHORA',perPair:'por pareja aprobada',perPerson:'por participante aprobado',
-  proofA:'GRATIS',proofALabel:'sin tarifa de registro',proofBLabel:'proyectos publicados',proofC:'ANTES',proofCLabel:'pago y requisitos primero',proofD:'RASTREO',proofDLabel:'aprobación y pago',
-  why:'POR QUÉ PAIRVOICE',whyTitle:'Más resultado. Menos fricción.',whyLead:'Antes de invertir tiempo, deberías saber cuánto puedes ganar, qué necesitas hacer y qué ocurre después.',
-  values:[['RESULTADO','Convierte una conversación en trabajo remunerado.'],['CONFIANZA','Ves el pago y los requisitos antes de empezar.'],['VELOCIDAD','Una cuenta para todo el flujo del proyecto.'],['ESFUERZO','Sin tarifa, sin tarjeta y sin experiencia previa requerida.']],
-  open:'PROYECTOS DISPONIBLES',pick:'Mira el dinero. Luego decide.',fit:'Cada tarjeta responde cuánto paga, qué haces, cuánto puede durar y si necesitas compañero.',
+  proofA:'GRATIS',proofALabel:'sin tarifa de registro',proofBLabel:'proyectos publicados',proofC:'UNA',proofCLabel:'cuenta para nuevos proyectos',proofD:'GUÍA',proofDLabel:'pasos y revisión',
+  why:'POR QUÉ PAIRVOICE',whyTitle:'Más resultado. Menos fricción.',whyLead:'Una cuenta, un siguiente paso claro y un lugar al que volver cuando se publique otro proyecto compatible.',
+  values:[['RESULTADO','Convierte una conversación en trabajo remunerado.'],['CONFIANZA','Sabrás qué hacer en cada paso, incluso en revisión y correcciones.'],['REGRESA','Usa la misma cuenta para nuevos proyectos compatibles.'],['ESFUERZO','Sin tarifa, sin tarjeta y sin experiencia previa requerida.']],
+  open:'PROYECTOS DISPONIBLES',pick:'Encuentra el proyecto adecuado.',fit:'Cada tarjeta responde cuánto paga, qué haces, cuánto puede durar y si necesitas compañero.',
   partner:'Compañero requerido',solo:'Individual',sessions:'sesiones',effort:'TIEMPO ESTIMADO',next:'SIGUIENTE PASO',nextText:'Comprueba requisitos y elegibilidad',
   what:'QUÉ HACES',whatText:'Graba conversaciones siguiendo las instrucciones del proyecto.',when:'CUÁNDO COBRAS',whenText:'Después de que el trabajo requerido sea revisado y aprobado.',
   before:'ANTES DE GRABAR',beforeTitle:'No empieces a ciegas.',beforeLead:'PairVoice reduce el riesgo de perder tiempo mostrando la información importante antes de que hagas el trabajo.',
-  beforeItems:[['Pago visible','Ves el pago publicado antes de entrar al flujo del proyecto.'],['Requisitos visibles','Mercado, idioma y requisitos aparecen antes de grabar.'],['Sin coste de entrada','Crear una cuenta es gratis y no requiere tarjeta.'],['Estado rastreable','Tu cuenta conserva el estado del proyecto, revisión y pago.']],
-  howTitle:'De proyecto a pago en cuatro pasos.',steps:[['Elige','Mira el pago y los requisitos.'],['Califica','Confirma que encajas con el proyecto.'],['Conecta','Invita o conecta a tu compañero si hace falta.'],['Completa','Graba, envía y sigue la revisión hasta el pago.']],
-  faqTitle:'Las preguntas que importan antes de empezar.',faqs:[['¿Necesito experiencia?','No. Cada proyecto muestra sus requisitos antes de empezar.'],['¿Necesito compañero?','Solo cuando el proyecto lo requiera. Puedes invitar a alguien o conectar con un usuario existente de PairVoice.'],['¿Cuándo cobro?','Después de que el trabajo requerido sea revisado y aprobado.'],['¿Cuesta entrar?','No. Crear una cuenta PairVoice es gratis y no requiere tarjeta.']],
+  beforeItems:[['Siguiente paso claro','Tu panel te guía desde la preparación hasta el envío y la revisión.'],['Requisitos visibles','Mercado, idioma y requisitos aparecen antes de grabar.'],['Sin coste de entrada','Crear una cuenta es gratis y no requiere tarjeta.'],['Vuelve otra vez','Tu cuenta conserva el historial aprobado para futuros proyectos compatibles.']],
+  howTitle:'Tu proyecto en cuatro pasos.',steps:[['Elige','Encuentra un proyecto para tu perfil.'],['Califica','Confirma los requisitos del proyecto.'],['Conecta','Invita o conecta a tu compañero si hace falta.'],['Completa y regresa','Graba, envía, sigue la revisión y explora el siguiente proyecto compatible.']],
+  faqTitle:'Las preguntas que importan antes de empezar.',faqs:[['¿Necesito experiencia?','No. Cada proyecto muestra sus requisitos antes de empezar.'],['¿Necesito compañero?','Solo cuando el proyecto lo requiera. Puedes invitar a alguien o conectar con un usuario existente de PairVoice.'],['¿Cuándo cobro?','Después de que el trabajo requerido sea revisado y aprobado.'],['¿Puedo volver para más proyectos?','Sí. Conserva tu cuenta y consulta nuevas campañas compatibles. La disponibilidad y los requisitos varían.'],['¿Cuesta entrar?','No. Crear una cuenta PairVoice es gratis y no requiere tarjeta.']],
   finalEyebrow:'SIGUIENTE PASO',finalTitle:'Si el proyecto encaja contigo, el siguiente paso es sencillo.',finalBody:'Comprueba si calificas. Si no, no tienes que grabar nada.',finalCta:'Comprobar si califico',
   footer:'Tu voz tiene valor.',catalogUnavailable:'No hay proyectos publicados en este momento.'
  }:{
   work:'Gigs',how:'How it works',faq:'FAQ',signIn:'Sign in',create:'Create account',
   eyebrow:'PAID VOICE GIGS · FREE TO JOIN',title:'Talk together.',accent:'Record. Get paid.',
-  lead:'PairVoice turns a conversation with someone you already know into a clear work flow: see the payout, check your fit, follow the instructions, and get paid after approval.',
+  lead:'PairVoice makes voice work simple: find a matching gig, connect with a partner, follow clear instructions, and return with the same account for new opportunities.',
   qualify:'See if I qualify',all:'See all gigs',available:'AVAILABLE NOW',perPair:'per approved pair',perPerson:'per approved participant',
-  proofA:'FREE',proofALabel:'no signup fee',proofBLabel:'published gigs',proofC:'BEFORE',proofCLabel:'payout + requirements first',proofD:'TRACKED',proofDLabel:'approval and payout',
-  why:'WHY PAIRVOICE',whyTitle:'More outcome. Less friction.',whyLead:'Before you spend time, you should know what you can earn, what the work requires, and what happens next.',
-  values:[['OUTCOME','Turn a conversation into paid work.'],['CONFIDENCE','See the payout and requirements before you start.'],['SPEED','One account for the full gig workflow.'],['EFFORT','No signup fee, no card, and no prior experience required.']],
-  open:'OPEN GIGS',pick:'See the money. Then decide.',fit:'Every card answers what it pays, what you do, how long it may take, and whether you need a partner.',
+  proofA:'FREE',proofALabel:'no signup fee',proofBLabel:'published gigs',proofC:'ONE',proofCLabel:'account for new gigs',proofD:'GUIDED',proofDLabel:'steps and review',
+  why:'WHY PAIRVOICE',whyTitle:'More outcome. Less friction.',whyLead:'One account, a clear next step and a place to return when another matching gig opens.',
+  values:[['OUTCOME','Turn a conversation into paid work.'],['CONFIDENCE','Know what to do at each step, including review and rework.'],['RETURN','Use the same account for new eligible gigs.'],['EFFORT','No signup fee, no card, and no prior experience required.']],
+  open:'OPEN GIGS',pick:'Find the right gig for you.',fit:'Every card answers what it pays, what you do, how long it may take, and whether you need a partner.',
   partner:'Partner required',solo:'Individual',sessions:'sessions',effort:'ESTIMATED TIME',next:'NEXT STEP',nextText:'Check requirements & eligibility',
   what:'WHAT YOU DO',whatText:'Record conversations by following the gig instructions.',when:'WHEN YOU GET PAID',whenText:'After the required work is reviewed and approved.',
   before:'BEFORE YOU RECORD',beforeTitle:"Don't start blind.",beforeLead:'PairVoice reduces the risk of wasting time by showing the important details before you do the work.',
-  beforeItems:[['Payout first','See the published payout before entering the gig workflow.'],['Requirements first','Market, language, and requirements appear before recording.'],['No cost to join','Creating a PairVoice account is free and requires no card.'],['Track the status','Your account keeps the gig, review, and payout status together.']],
-  howTitle:'From gig to payout in four steps.',steps:[['Choose','See the payout and requirements.'],['Qualify','Confirm you fit what the gig needs.'],['Connect','Invite or connect your partner when required.'],['Complete','Record, submit, and follow review through payout.']],
-  faqTitle:'The questions that matter before you start.',faqs:[['Do I need experience?','No. Each gig shows its requirements before you start.'],['Do I need a partner?','Only when the gig requires one. You can invite someone or connect with an existing PairVoice user.'],['When do I get paid?','After the required work is reviewed and approved.'],['Does it cost anything to join?','No. Creating a PairVoice account is free and requires no card.']],
+  beforeItems:[['Clear next step','Your dashboard guides you from preparation to submission and review.'],['Requirements first','Market, language, and requirements appear before recording.'],['No cost to join','Creating a PairVoice account is free and requires no card.'],['Come back again','Your approved work history stays with your account for future eligible projects.']],
+  howTitle:'Your gig journey in four steps.',steps:[['Choose','Find a gig that fits your profile.'],['Qualify','Confirm you meet the project requirements.'],['Connect','Invite or connect your partner when required.'],['Complete & return','Record, submit, follow review, and explore the next eligible gig.']],
+  faqTitle:'The questions that matter before you start.',faqs:[['Do I need experience?','No. Each gig shows its requirements before you start.'],['Do I need a partner?','Only when the gig requires one. You can invite someone or connect with an existing PairVoice user.'],['When do I get paid?','After the required work is reviewed and approved.'],['Can I return for more work?','Yes. Keep your account and check for new eligible campaigns. Availability and qualification vary.'],['Does it cost anything to join?','No. Creating a PairVoice account is free and requires no card.']],
   finalEyebrow:'NEXT STEP',finalTitle:'If the gig fits you, the next step is simple.',finalBody:"Check whether you qualify. If you don't, you do not need to record anything.",finalCta:'Check if I qualify',
   footer:'Your voice has value.',catalogUnavailable:'No gigs are published right now.'
  };
@@ -105,7 +105,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
      <div><span>03</span><b>{es?'PAREJA':'PAIR'}</b></div><i>→</i>
      <div><span>04</span><b>{es?'TRABAJO':'WORK'}</b></div>
     </div>
-    <div className="storyStatus"><span>{es?'PAGO':'PAYOUT'}</span><strong>{es?'Después de aprobación':'After approval'}</strong><small>{es?'Estado visible en tu cuenta':'Status visible in your account'}</small></div>
+    <div className="storyStatus"><span>{es?'SIGUIENTE PROYECTO':'NEXT GIG'}</span><strong>{es?'Una cuenta. Vuelve cuando haya otro proyecto.':'One account. Return for the next gig.'}</strong><small>{es?'Sujeto a disponibilidad y requisitos':'Subject to availability and eligibility'}</small></div>
    </aside>
   </section>
 
@@ -152,7 +152,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
 
   <section className="flowSectionV2 hormoziHow" id="how">
    <div className="eyebrow">{es?'PROCESO DE PAIRVOICE':'PAIRVOICE FLOW'}</div><h2>{t.howTitle}</h2>
-   <div className="flowRail">{t.steps.map((x,i)=><article key={x[0]}><span>0{i+1}</span><div><h3>{x[0]}</h3><p>{x[1]}</p></div></article>)}</div>
+   <div className="flowRail">{t.steps.map((x,i)=><article key={x[0]}><span>0{i+1}</span><div><h3>{x[0]}</h3><p>{x[1]}</p></div></article>)}</div><p><a className="experienceLink" href={es?'/guide?lang=es':'/guide?lang=en'}>{es?'Leer la guía del participante':'Read the participant guide'} →</a></p>
   </section>
 
   <section className="faqSection" id="faq">
@@ -167,6 +167,6 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
 
   {featured&&<div className="mobileConversionBar"><div>{featuredPayout&&<strong>{featuredPayout}</strong>}<span>{opportunityName(featured,es)}</span></div><TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.qualify} →</TrackedGigLink></div>}
 
-  <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href={es?'/privacy?lang=es':'/privacy?lang=en'}>{es?'Privacidad':'Privacy'}</a><a href={es?'/terms?lang=es':'/terms?lang=en'}>{es?'Términos':'Terms'}</a></div><span>© 2026 PairVoice</span></footer>
+  <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href={es?"/guide?lang=es":"/guide?lang=en"}>{es?"Guía del participante":"Participant guide"}</a><a href={es?"/integrations?lang=es":"/integrations?lang=en"}>{es?"Documentación de integración":"Integration documentation"}</a><a href={es?'/privacy?lang=es':'/privacy?lang=en'}>{es?'Privacidad':'Privacy'}</a><a href={es?'/terms?lang=es':'/terms?lang=en'}>{es?'Términos':'Terms'}</a></div><span>© 2026 PairVoice</span></footer>
  </main>;
 }
