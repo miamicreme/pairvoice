@@ -17,21 +17,29 @@ export default function WorkAccessCard({pairId,pairCode,campaignName,state}:{pai
   if(/Android/i.test(ua))return access.androidLaunchUrl||access.launchUrl||access.iosLaunchUrl||null;
   return access.launchUrl||access.androidLaunchUrl||access.iosLaunchUrl||null;
  },[access]);
+ const [started,setStarted]=useState(state==='IN_PROGRESS');
  async function load(){
+  if(busy)return;
   setBusy(true);setError('');
-  const r=await fetch('/api/work/access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId,prepare:true,idempotencyKey:`work:prepare:${pairId}`})});
-  const d=await r.json();setBusy(false);
-  if(!r.ok){setError(d.error||'Unable to load work access.');return}
-  setAccess(d);
+  try{
+   const r=await fetch('/api/work/access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId,prepare:true,idempotencyKey:`work:prepare:${pairId}`})});
+   const d=await r.json();
+   if(!r.ok){setError(d.error||'Unable to load work access.');return}
+   setAccess(d);
+  }catch{setError('Unable to connect. Please try again.')}finally{setBusy(false)}
  }
  async function update(action:'START'|'SUBMIT'){
-  if(!access)return;
-  if(action==='SUBMIT')setBusy(true);
-  const r=await fetch('/api/work/access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId,runId:access.runId,action}),keepalive:action==='START'});
-  const d=await r.json();
-  if(action==='SUBMIT')setBusy(false);
-  if(!r.ok){setError(action==='SUBMIT'?'We could not confirm your submission. Your work is still saved with the provider. Try again before leaving this page.':(d.error||'Unable to update work status.'));return}
-  if(action==='SUBMIT')setSubmitted(true);
+  if(!access||busy||!launchUrl||(action==='SUBMIT'&&!started))return;
+  setBusy(true);setError('');
+  const tab=action==='START'?window.open('about:blank','_blank'):null;
+  if(tab)tab.opener=null;
+  try{
+   const r=await fetch('/api/work/access',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId,runId:access.runId,action})});
+   const d=await r.json();
+   if(!r.ok){tab?.close();setError(d.error||'Unable to update work status.');return}
+   if(action==='START'){setStarted(true);if(tab)tab.location.href=launchUrl;else window.location.assign(launchUrl)}
+   else setSubmitted(true);
+  }catch{tab?.close();setError('Unable to confirm work status. Please try again.')}finally{setBusy(false)}
  }
  if(submitted)return <article className="opportunityCard"><small>{campaignName}</small><h3>Submitted for review</h3><p>Pair {pairCode}. PairVoice will keep the submission history and update you after QA.</p></article>;
  return <article className="opportunityCard">
@@ -40,8 +48,8 @@ export default function WorkAccessCard({pairId,pairCode,campaignName,state}:{pai
   {!access?<button onClick={load} disabled={busy}>{busy?'Preparing…':state==='REWORK_REQUIRED'?'Open rework instructions →':'Get work access →'}</button>:<>
    <p><strong>Provider:</strong> {access.providerName}</p>
    {access.invitationCode&&<p><strong>Invitation code:</strong> <code>{access.invitationCode}</code></p>}
-   {launchUrl?<a className="primary" href={launchUrl} target="_blank" rel="noreferrer" onClick={()=>void update('START')}>Open {access.providerName} →</a>:<p>Provider launch destination has not been configured yet. Keep this page open and contact PairVoice support.</p>}
-   <div style={{marginTop:16}}><button onClick={()=>update('SUBMIT')} disabled={busy}>{busy?'Saving…':'I finished and submitted →'}</button></div>
+   {launchUrl?<button className="primary" disabled={busy} onClick={()=>void update('START')}>Open {access.providerName} →</button>:<p>Provider launch destination has not been configured yet. Keep this page open and contact PairVoice support.</p>}
+   <div style={{marginTop:16}}><button onClick={()=>update('SUBMIT')} disabled={busy||!launchUrl||!started}>{busy?'Saving…':'I finished and submitted →'}</button></div>
   </>}
   {error&&<p role="alert">{error}</p>}
  </article>;
