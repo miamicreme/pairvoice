@@ -1,0 +1,18 @@
+# Adopt the live production web service without creating another resource.
+# Existing Supabase and provider credentials are intentionally preserved.
+services:
+  - type: web
+    name: pairvoice
+    runtime: node
+    repo: https://github.com/miamicreme/pairvoice
+    branch: main
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: PAIRVOICE_ENVIRONMENT
+        value: production
