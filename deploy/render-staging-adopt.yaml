@@ -1,0 +1,20 @@
+# Adopt the existing staging web service. Do not define new databases or workers.
+# Existing service env vars are intentionally preserved.
+services:
+  - type: web
+    name: pairvoice-staging
+    runtime: node
+    repo: https://github.com/miamicreme/pairvoice
+    branch: phase-2-production-workflow
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PAIRVOICE_ENVIRONMENT
+        value: staging
+      - key: PAYPAL_MODE
+        value: sandbox
