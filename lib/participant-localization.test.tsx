@@ -2,13 +2,14 @@ import {describe,it,expect,vi,beforeEach} from 'vitest';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {ReactNode} from 'react';
 import {participantCopy,participantCampaignName,participantInvitePath,participantError,isPreparingPair,isConnectedPair,ledgerLabel,payoutLabel,participantMoney} from './participant-copy';
+import {parseWalletSummary,selectWalletCurrency,walletStorageKey} from './wallet-summary';
 import WalletActions from '../components/WalletActions';
 import PartnerPoolButton from '../components/PartnerPoolButton';
 import ExistingPartnerLink from '../components/ExistingPartnerLink';
 import Dashboard from '../app/dashboard/page';
 import WalletPage from '../app/wallet/page';
 
-const state=vi.hoisted(()=>({user:{id:'verified-session-user'} as {id:string}|null,acceptLanguage:'en-US',pairState:'READINESS_PENDING',serviceRpc:vi.fn(),sessionRpc:vi.fn(),participant: {id:'authenticated-participant',first_name:'QA',email:'qa@example.test'}}));
+const state=vi.hoisted(()=>({user:{id:'verified-session-user'} as {id:string}|null,acceptLanguage:'en-US',pairState:'READINESS_PENDING',serviceRpc:vi.fn(),sessionRpc:vi.fn(),participant: {id:'authenticated-participant',first_name:'QA',email:'qa@example.test'},walletRows:[{currency:'USD',earned_cents:'3000',paid_cents:'1000',available_cents:2000,balance_revision:'fixture-1'}] as any,summaryFailure:false,filters:[] as Array<{table:string;method:string;args:unknown[]}>}));
 vi.mock('next/headers',()=>({headers:async()=>({get:()=>state.acceptLanguage})}));
 vi.mock('next/navigation',()=>({redirect:(path:string)=>{throw new Error('redirect:'+path)}}));
 vi.mock('next/link',()=>({default:({href,children,...props}:{href:string;children:ReactNode;className?:string;prefetch?:boolean})=><a href={href} className={props.className}>{children}</a>}));
@@ -25,17 +26,18 @@ vi.mock('./supabase-server',()=>{
   };
   const result=rows[table]||{data:[]};
   const chain:any={};
-  for(const method of ['select','eq','neq','order','limit','in'])chain[method]=()=>chain;
+  for(const method of ['select','eq','neq','order','limit','in'])chain[method]=(...args:unknown[])=>{state.filters.push({table,method,args});return chain};
   chain.maybeSingle=async()=>result;
   chain.then=(resolve:Function,reject:Function)=>Promise.resolve(result).then(resolve as any,reject as any);
   return chain;
  }
- return {sessionClient:async()=>({auth:{getUser:async()=>({data:{user:state.user}})},from,rpc:state.sessionRpc}),serviceClient:()=>({rpc:state.serviceRpc})};
+ return {sessionClient:async()=>({auth:{getUser:async()=>({data:{user:state.user}})},from,rpc:state.sessionRpc}),serviceClient:()=>({from,rpc:state.serviceRpc})};
 });
 
 beforeEach(()=>{
  state.user={id:'verified-session-user'};state.acceptLanguage='en-US';state.pairState='READINESS_PENDING';
- state.serviceRpc.mockReset().mockResolvedValue({data:'request',error:null});state.sessionRpc.mockReset().mockResolvedValue({data:2000,error:null});
+ state.walletRows=[{currency:'USD',earned_cents:'3000',paid_cents:'1000',available_cents:2000,balance_revision:'fixture-1'}];state.summaryFailure=false;state.filters=[];
+ state.serviceRpc.mockReset().mockImplementation(async(name:string)=>name==='participant_wallet_summary'?{data:state.summaryFailure?null:state.walletRows,error:state.summaryFailure?{message:'db unavailable'}:null}:{data:'request',error:null});state.sessionRpc.mockReset().mockResolvedValue({data:2000,error:null});
 });
 const render=renderToStaticMarkup;
 
@@ -103,9 +105,53 @@ describe('server and participant component markup without external database',()=
   const partner=render(<ExistingPartnerLink lang="es" campaignName="QA" campaignSlug="qa"/>);
   expect(partner).toContain('Copiar código');expect(partner).toContain('Buscar por correo electrónico');expect(partner).not.toContain('Find by email');
   const method={id:'method',provider:'PAYPAL',label:null,status:'VERIFIED',is_default:true};
-  const wallet=render(<WalletActions lang="es" availableCents={3000} currency="USD" methods={[method]}/>);
+  const wallet=render(<WalletActions lang="es" availableCents={3000} currency="USD" methods={[method]} requestScope={'a'.repeat(64)}/>);
   expect(wallet).toContain('Solicitar saldo disponible');expect(wallet).toContain('Verificado');expect(wallet).not.toContain('Request available balance');
-  const waiting=render(<WalletActions lang="es" availableCents={0} currency="USD" methods={[{...method,status:'PENDING'}]}/>);
+  const waiting=render(<WalletActions lang="es" availableCents={0} currency="USD" methods={[{...method,status:'PENDING',is_default:false}]} requestScope={'a'.repeat(64)}/>);
   expect(waiting).toContain('Verificación en curso');
+ });
+});
+describe('wallet lifetime totals, scope, and fail-closed display',()=>{
+ it('accepts safe aggregate numbers and bigint strings but rejects missing or unsafe values',()=>{
+  const rows=parseWalletSummary([{currency:'USD',earned_cents:'3000',paid_cents:1000,available_cents:2000,balance_revision:'a'}]);
+  expect(rows?.[0]).toEqual({currency:'USD',earnedCents:3000,paidCents:1000,availableCents:2000,balanceRevision:'a'});
+  expect(parseWalletSummary([{currency:'USD',earned_cents:'9007199254740992',paid_cents:0,available_cents:0,balance_revision:'a'}])).toBeNull();
+  expect(parseWalletSummary([{currency:'USD',earned_cents:0,paid_cents:0,balance_revision:'a'}])).toBeNull();
+  expect(parseWalletSummary([])).toBeNull();
+ });
+ it('selects explicit currency without mixing aggregate values',()=>{
+  const rows=parseWalletSummary([{currency:'USD',earned_cents:3000,paid_cents:1000,available_cents:2000,balance_revision:'a'},{currency:'EUR',earned_cents:900,paid_cents:0,available_cents:900,balance_revision:'b'}])!;
+  expect(selectWalletCurrency(rows,'eur').selected.currency).toBe('EUR');
+  expect(selectWalletCurrency(rows,'GBP')).toMatchObject({unavailable:true,selected:{currency:'USD'}});
+ });
+ it('rejects account/currency/snapshot key reuse across browser wallet scopes',()=>{
+  const a='a'.repeat(64),b='b'.repeat(64);
+  expect(walletStorageKey(a,'USD',3000)).toBe(walletStorageKey(a,'USD',3000));
+  expect(walletStorageKey(a,'USD',3000)).not.toBe(walletStorageKey(b,'USD',3000));
+  expect(walletStorageKey(a,'USD',3000)).not.toBe(walletStorageKey(a,'EUR',3000));
+  expect(walletStorageKey(a,'USD',3000)).not.toBe(walletStorageKey(a,'USD',4000));
+  expect(walletStorageKey('', 'USD',3000)).toBeNull();
+  expect(walletStorageKey(a,'USD',0)).toBeNull();
+ });
+ it('reads summary by verified participant and bounded history by selected currency',async()=>{
+  state.walletRows=[{currency:'USD',earned_cents:3000,paid_cents:1000,available_cents:1700,balance_revision:'a'},{currency:'EUR',earned_cents:900,paid_cents:0,available_cents:800,balance_revision:'b'}];
+  const html=render(await WalletPage({searchParams:Promise.resolve({lang:'es',currency:'EUR',participant:'not-your-wallet'})}));
+  expect(html).toMatch(/aria-current="page"[^>]*>EUR/);expect(html).toContain('8,00');expect(html).toContain('9,00');
+  expect(state.serviceRpc).toHaveBeenCalledWith('participant_wallet_summary',{p_participant_id:'authenticated-participant'});
+  expect(state.sessionRpc).not.toHaveBeenCalled();
+  for(const table of ['ledger_entries','payouts']){
+   expect(state.filters).toContainEqual({table,method:'eq',args:['participant_id','authenticated-participant']});
+   expect(state.filters).toContainEqual({table,method:'eq',args:['currency','EUR']});
+  }
+  expect(state.filters).toContainEqual({table:'ledger_entries',method:'limit',args:[3]});
+  expect(state.filters).toContainEqual({table:'payouts',method:'limit',args:[1]});
+  const methods=state.filters.find(x=>x.table==='participant_payout_methods'&&x.method==='select');
+  expect(methods?.args[0]).toBe('id,provider,status,is_default');
+ });
+ it('does not pretend a zero wallet or enable payout when the aggregate fails',async()=>{
+  state.summaryFailure=true;
+  const html=render(await WalletPage({searchParams:Promise.resolve({lang:'es'})}));
+  expect(html).toContain('role="alert"');expect(html).toContain('No se pudo verificar tu saldo');expect(html).not.toContain('0,00');
+  expect(html).not.toContain('Configurar cobros');expect(state.filters.some(x=>x.table==='participant_payout_methods')).toBe(false);
  });
 });
