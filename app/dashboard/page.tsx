@@ -1,17 +1,18 @@
 import {redirect} from 'next/navigation';
 import Link from 'next/link';
 import {headers} from 'next/headers';
-import {dashboardPath,signinPath,signupFromNext,uiLanguage,queryValue,type Query} from '../../lib/locale-navigation';
-import {sessionClient} from '../../lib/supabase-server';
+import {dashboardPath,signinPath,signupFromNext,uiLanguage,queryValue,localPath,type Query} from '../../lib/locale-navigation';
+import {sessionClient,serviceClient} from '../../lib/supabase-server';
 import PartnerPoolButton from '../../components/PartnerPoolButton';
 import WorkAccessCard from '../../components/WorkAccessCard';
 import ExistingPartnerLink from '../../components/ExistingPartnerLink';
-import CampaignConsentCard from '../../components/CampaignConsentCard';
+import {participantCopy,participantCampaignName,isPreparingPair,isConnectedPair} from '../../lib/participant-copy';
 
 export default async function Dashboard({searchParams}:{searchParams?:Promise<Query>}){
  const q=searchParams?await searchParams:{},handoffCampaign=queryValue(q.campaign).trim(),handoffPartnerCode=queryValue(q.partnerCode).trim().toUpperCase();
  const lang=uiLanguage(queryValue(q.lang),(await headers()).get('accept-language')||'');
- const next=dashboardPath(handoffCampaign,handoffPartnerCode,lang);
+ const next=dashboardPath(handoffCampaign,handoffPartnerCode,lang),t=participantCopy(lang).dashboard;
+ const walletHref=localPath('/wallet',{lang});
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
  if(!data.user)redirect(signinPath(next,lang));
  const db=auth;
@@ -24,8 +25,12 @@ export default async function Dashboard({searchParams}:{searchParams?:Promise<Qu
  ]);
  let handoffErrorMessage='';
  if(handoffCampaign&&handoffPartnerCode){
-  const {error:handoffError}=await db.rpc('request_existing_partner',{p_requester_id:p.id,p_target_public_code:handoffPartnerCode,p_campaign_slug:handoffCampaign});
-  if(handoffError){console.error('partner invite recovery failed',handoffError.message);handoffErrorMessage='We could not connect that partner automatically. Your account and gig are safe. Use the partner section below to try again.';}
+  // p.id is derived from the authenticated session and bound to auth_user_id above.
+  // Never accept a caller-supplied requester ID. This RPC is service-role-only.
+  try{
+   const {error:handoffError}=await serviceClient().rpc('request_existing_partner',{p_requester_id:p.id,p_target_public_code:handoffPartnerCode,p_campaign_slug:handoffCampaign});
+   if(handoffError){console.error('partner invite recovery failed',handoffError.message);handoffErrorMessage=t.handoffError;}
+  }catch{handoffErrorMessage=t.handoffError;}
  }
  const {data:enrollments}=await db.from('campaign_enrollments').select('id').eq('participant_id',p.id);
  const enrollmentIds=(enrollments||[]).map(e=>e.id);
@@ -35,42 +40,41 @@ export default async function Dashboard({searchParams}:{searchParams?:Promise<Qu
  const workPairs=(allActivePairs||[]).filter((pair:any)=>['READY','RECORDING','REWORK_REQUIRED','SUBMITTED'].includes(pair.state));
  const pendingPairs=(allActivePairs||[]).filter((pair:any)=>pair.state==='PARTNER_PENDING');
  const partnerPairs=(allActivePairs||[]).filter((pair:any)=>pair.state==='PARTNER_PENDING');
- const pairedPairs=(allActivePairs||[]).filter((pair:any)=>pair.state==='PAIRED');
- const nextAction=pendingPairs.length?'Connect your partner':workPairs.length?'Continue your active gig':pairedPairs.length?'Getting your gig ready':!pool?'Find a partner':'Matching is active';
- const nextCopy=pendingPairs.length?'One connection unlocks the next step. If your partner already has PairVoice, connect them below.':workPairs.length?'Your gig is ready. Continue where you left off.':pairedPairs.length?'Your partner is connected. PairVoice is checking the remaining readiness steps before work starts.':!pool?'PairVoice can look for a compatible partner for you. One tap starts matching.':'You’re in the Partner Pool. We’ll keep looking while you do other things.';
- const hasConnectedPair=(allActivePairs||[]).some((pair:any)=>['PAIRED','READY','RECORDING','REWORK_REQUIRED','SUBMITTED','APPROVED'].includes(pair.state));
- const step2Done=hasConnectedPair;
- return <main id="top" className="appDashboard">
-  <header className="appTopbar"><div className="logo">PAIR<span>VOICE</span></div><Link className="walletPill" href="/wallet" prefetch>Wallet →</Link></header>
+ const pairedPairs=(allActivePairs||[]).filter((pair:any)=>isPreparingPair(pair.state));
+ const nextAction=pendingPairs.length?t.connect:workPairs.length?t.continue:pairedPairs.length?t.getting:!pool?t.find:t.matching;
+ const nextCopy=pendingPairs.length?t.connectCopy:workPairs.length?t.continueCopy:pairedPairs.length?t.gettingCopy:!pool?t.findCopy:t.matchingCopy;
+ const step2Done=(allActivePairs||[]).some((pair:any)=>isConnectedPair(pair.state));
+ return <main id="top" className="appDashboard" lang={lang}>
+  <header className="appTopbar"><div className="logo">PAIR<span>VOICE</span></div><Link className="walletPill" href={walletHref} prefetch>{t.wallet} →</Link></header>
   <section className="appHero">
-   <p className="eyebrow">YOUR PAIRVOICE</p>
-   <h1>Hi {p.first_name}.</h1>
-   <p className="appPromise">Get paired. Complete the gig. Get paid.</p>
-   <div className="appSteps" aria-label="PairVoice progress"><span className="done">1 Joined ✓</span><span className={step2Done?'done':'active'}>2 Partner{step2Done?' ✓':''}</span><span className={workPairs.length?'active':''}>3 Get paid</span></div>
+   <p className="eyebrow">{t.your}</p>
+   <h1>{t.hello} {p.first_name}.</h1>
+   <p className="appPromise">{t.promise}</p>
+   <div className="appSteps" aria-label={t.progress}><span className="done">1 {t.joined} ✓</span><span className={step2Done?'done':'active'}>2 {t.partner}{step2Done?' ✓':''}</span><span className={workPairs.length?'active':''}>3 {t.getPaid}</span></div>
   </section>
   {handoffErrorMessage&&<div className="error" role="alert"><p>{handoffErrorMessage}</p></div>}
   <section id="next-action" className="nextActionCard">
-   <small>NEXT STEP</small><h2>{nextAction}</h2><p>{nextCopy}</p>
-   {!pool&&<PartnerPoolButton/>}
-   {pool?.status==='WAITING'&&<div className="matchActive">✓ Matching is on</div>}
-   {partnerPairs.length>0&&<a className="primaryActionLink" href="#existing-partner">Connect or invite my partner →</a>}
-   {workPairs.length>0&&<a className="primaryActionLink" href="#active-work">Continue my gig →</a>}
+   <small>{t.next}</small><h2>{nextAction}</h2><p>{nextCopy}</p>
+   {!pool&&!pairedPairs.length&&!workPairs.length&&<PartnerPoolButton lang={lang}/>}
+   {pool?.status==='WAITING'&&!pairedPairs.length&&!workPairs.length&&<div className="matchActive">✓ {t.matchingOn}</div>}
+   {partnerPairs.length>0&&<a className="primaryActionLink" href="#existing-partner">{t.invite} →</a>}
+   {workPairs.length>0&&<a className="primaryActionLink" href="#active-work">{t.continueGig} →</a>}
   </section>
-  {partnerPairs.length>0&&<section id="existing-partner" className="taskSection taskSectionPriority"><div className="opportunityGrid">{partnerPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return campaign?.slug?<ExistingPartnerLink key={pair.id} campaignSlug={campaign.slug} campaignName={campaign.name||'PairVoice opportunity'}/>:null})}</div></section>}
-  {workPairs.length>0&&<section id="active-work" className="taskSection taskSectionPriority"><div className="opportunityGrid">{workPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return <WorkAccessCard key={pair.id} pairId={pair.id} pairCode={pair.public_code} state={pair.state} campaignName={campaign?.name||'PairVoice opportunity'}/>})}</div></section>}
+  {partnerPairs.length>0&&<section id="existing-partner" className="taskSection taskSectionPriority"><div className="opportunityGrid">{partnerPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return campaign?.slug?<ExistingPartnerLink key={pair.id} campaignSlug={campaign.slug} campaignName={participantCampaignName(campaign.name,lang)} lang={lang}/>:null})}</div></section>}
+  {workPairs.length>0&&<section id="active-work" className="taskSection taskSectionPriority"><div className="opportunityGrid">{workPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return <WorkAccessCard key={pair.id} pairId={pair.id} pairCode={pair.public_code} state={pair.state} campaignName={participantCampaignName(campaign?.name,lang)} {...{lang}}/>})}</div></section>}
   <details className="appDetails dashboardDetails">
-   <summary>Account & history <span aria-hidden="true">+</span></summary>
+   <summary>{t.account} <span aria-hidden="true">+</span></summary>
    <div className="compactDetails">
     <span>{p.email}</span>
-    <span>{approvedJobs||0} approved gig{approvedJobs===1?'':'s'} · {referrals||0} referral{referrals===1?'':'s'}</span>
-    <span>Your PairVoice account, partner history and progress stay with you across gigs.</span>
+    <span>{approvedJobs||0} {approvedJobs===1?t.approvedGig:t.approvedGigs} · {referrals||0} {referrals===1?t.referral:t.referrals}</span>
+    <span>{t.history}</span>
    </div>
   </details>
-  <nav className="appBottomNav" aria-label="PairVoice shortcuts">
-   <a className="active" href="#top"><span aria-hidden="true">⌂</span><b>Home</b></a>
-   <a href={partnerPairs.length?"#existing-partner":"#next-action"}><span aria-hidden="true">👥</span><b>Partner</b></a>
-   <a href={workPairs.length?"#active-work":"#next-action"}><span aria-hidden="true">●</span><b>Gig</b></a>
-   <Link href="/wallet" prefetch><span aria-hidden="true">$</span><b>Wallet</b></Link>
+  <nav className="appBottomNav" aria-label={t.shortcuts}>
+   <a className="active" href="#top"><span aria-hidden="true">⌂</span><b>{t.home}</b></a>
+   <a href={partnerPairs.length?"#existing-partner":"#next-action"}><span aria-hidden="true">👥</span><b>{t.partner}</b></a>
+   <a href={workPairs.length?"#active-work":"#next-action"}><span aria-hidden="true">●</span><b>{t.gig}</b></a>
+   <Link href={walletHref} prefetch><span aria-hidden="true">$</span><b>{t.wallet}</b></Link>
   </nav>
  </main>;
 }

@@ -1,13 +1,15 @@
 import {redirect} from 'next/navigation';
 import {headers} from 'next/headers';
-import {signinPath,localPath,queryValue,uiLanguage,type Query} from '../../lib/locale-navigation';
+import {signinPath,localPath,queryValue,uiLanguage,dashboardPath,type Query} from '../../lib/locale-navigation';
 import {sessionClient} from '../../lib/supabase-server';
 import WalletActions from '../../components/WalletActions';
 
-const money=(cents:number,currency:string)=>new Intl.NumberFormat('en-US',{style:'currency',currency}).format(cents/100);
+import {participantCopy,participantMoney,ledgerLabel,payoutLabel} from '../../lib/participant-copy';
 
 export default async function WalletPage({searchParams}:{searchParams?:Promise<Query>}){
  const q=searchParams?await searchParams:{},lang=uiLanguage(queryValue(q.lang),(await headers()).get('accept-language')||'');
+ const t=participantCopy(lang).wallet;
+ const money=(cents:number,currency:string)=>participantMoney(cents,currency,lang);
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
  if(!data.user)redirect(signinPath(localPath('/wallet',{lang}),lang));
  const db=auth;
@@ -24,14 +26,14 @@ export default async function WalletPage({searchParams}:{searchParams?:Promise<Q
  const totalEarned=(ledger||[]).filter(x=>x.amount_cents>0).reduce((s,x)=>s+x.amount_cents,0);
  const paid=(payouts||[]).filter(x=>x.state==='PAID').reduce((s,x)=>s+x.amount_cents,0);
  const latestLedger=(ledger||[]).slice(0,3),latestPayout=(payouts||[])[0];
- return <main className="walletApp">
-  <header className="walletTop"><a href="/dashboard" aria-label="Back to dashboard">←</a><div className="logo">PAIR<span>VOICE</span></div><span>WALLET</span></header>
-  <section className="walletBalance"><small>AVAILABLE TO PAY OUT</small><strong>{money(availableCents,currency)}</strong><p>{availableCents>0?'Your approved money is ready.':'Complete approved gigs and your earnings will show here.'}</p></section>
-  <section className="walletMiniStats"><div><small>EARNED</small><strong>{money(totalEarned,currency)}</strong></div><div><small>PAID</small><strong>{money(paid,currency)}</strong></div></section>
-  <WalletActions availableCents={availableCents} currency={currency} methods={methods||[]}/>
-  <details className="walletDetails"><summary>Recent activity <span>View</span></summary>
-   <div className="walletActivity">{latestLedger.length?latestLedger.map(x=><div key={x.id}><span>{x.entry_type.replaceAll('_',' ')}</span><strong>{money(x.amount_cents,x.currency)}</strong></div>):<p>No earnings yet.</p>}</div>
-   {latestPayout&&<p className="walletLatestPayout">Latest payout: {money(latestPayout.amount_cents,latestPayout.currency)} · {latestPayout.state}</p>}
+ return <main className="walletApp" lang={lang}>
+  <header className="walletTop"><a href={dashboardPath('','',lang)} aria-label={t.back}>←</a><div className="logo">PAIR<span>VOICE</span></div><span>{t.wallet}</span></header>
+  <section className="walletBalance"><small>{t.available}</small><strong>{money(availableCents,currency)}</strong><p>{availableCents>0?t.ready:t.earn}</p></section>
+  <section className="walletMiniStats"><div><small>{t.earned}</small><strong>{money(totalEarned,currency)}</strong></div><div><small>{t.paid}</small><strong>{money(paid,currency)}</strong></div></section>
+  <WalletActions availableCents={availableCents} currency={currency} methods={methods||[]} lang={lang}/>
+  <details className="walletDetails"><summary>{t.activity} <span>{t.view}</span></summary>
+   <div className="walletActivity">{latestLedger.length?latestLedger.map(x=><div key={x.id}><span>{ledgerLabel(x.entry_type,lang)}</span><strong>{money(x.amount_cents,x.currency)}</strong></div>):<p>{t.empty}</p>}</div>
+   {latestPayout&&<p className="walletLatestPayout">{t.latest}: {money(latestPayout.amount_cents,latestPayout.currency)} · {payoutLabel(latestPayout.state,lang)}</p>}
   </details>
  </main>;
 }
