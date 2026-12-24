@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {sessionClient,serviceClient} from '../../../lib/supabase-server';
+import {normalizeEmail,isValidEmail} from '../../../lib/validation';
 
 async function currentParticipant(){
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
@@ -30,9 +31,10 @@ export async function POST(req:NextRequest){
    if(!b.campaignSlug||(!b.partnerCode&&!b.partnerEmail))return NextResponse.json({error:'Enter your partner’s PairVoice code or email.'},{status:400});
    let targetCode=String(b.partnerCode||'').trim().toUpperCase();
    if(!targetCode&&b.partnerEmail){
-    const email=String(b.partnerEmail).trim().toLowerCase();
+    const email=normalizeEmail(b.partnerEmail);
+    if(!isValidEmail(email))return NextResponse.json({error:'Enter a valid partner email.'},{status:400});
     if(email===String(ctx.participant.email||'').toLowerCase())return NextResponse.json({error:'You cannot connect your own account as a partner.'},{status:409});
-    const {data:target,error:lookupError}=await ctx.db.from('participants').select('public_code').ilike('email',email).maybeSingle();
+    const {data:target,error:lookupError}=await ctx.db.from('participants').select('public_code').eq('email',email).maybeSingle();
     if(lookupError){console.error(lookupError);return NextResponse.json({error:'Unable to search for that email right now.'},{status:500})}
     if(!target?.public_code)return NextResponse.json({error:'No PairVoice account was found with that email. Ask your partner to join first.'},{status:404});
     targetCode=target.public_code;
