@@ -37,7 +37,7 @@ export default async function Dashboard({searchParams}:{searchParams?:Promise<Qu
  const {data:members}=enrollmentIds.length?await db.from('pair_members').select('pair_id').in('enrollment_id',enrollmentIds).eq('active',true):{data:[] as {pair_id:string}[]};
  const pairIds=[...new Set((members||[]).map(m=>m.pair_id))];
  const {data:allActivePairs}=pairIds.length?await db.from('pairs').select('id,public_code,state,campaigns(name,slug)').in('id',pairIds):{data:[] as any[]};
- const workPairs=(allActivePairs||[]).filter((pair:any)=>['READY','RECORDING','REWORK_REQUIRED','SUBMITTED'].includes(pair.state));
+ const workPairs=(allActivePairs||[]).filter((pair:any)=>['READY','RECORDING','REWORK_REQUIRED','SUBMITTED','INTERNAL_QA','CLIENT_QA'].includes(pair.state));
  const pendingPairs=(allActivePairs||[]).filter((pair:any)=>pair.state==='PARTNER_PENDING');
  const partnerPairs=(allActivePairs||[]).filter((pair:any)=>pair.state==='PARTNER_PENDING');
  const pairedPairs=(allActivePairs||[]).filter((pair:any)=>isPreparingPair(pair.state));

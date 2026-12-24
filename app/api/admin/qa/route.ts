@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {requireAdmin} from '../../../../lib/admin-server';
+import {clientApprovalEvidenceRequired,hasClientApprovalEvidence} from '../../../../lib/funcrowd-phase1';
 
 const stages=new Set(['INTERNAL','CLIENT']);
 const decisions=new Set(['PENDING','APPROVED','REWORK_REQUIRED','REJECTED']);
@@ -11,6 +12,14 @@ export async function POST(req:NextRequest){
   const b=await req.json(),stage=String(b.stage||'').toUpperCase(),decision=String(b.decision||'').toUpperCase();
   if(!b.pairId||!stages.has(stage)||!decisions.has(decision)||!b.idempotencyKey)
    return NextResponse.json({error:'pairId, valid stage/decision, and idempotencyKey are required.'},{status:400});
+  if(stage==='CLIENT'&&decision==='APPROVED'){
+   const {data:pair,error:pairError}=await admin.db.from('pairs').select('campaign_id').eq('id',String(b.pairId)).maybeSingle();
+   if(pairError||!pair)return NextResponse.json({error:'Unable to verify pair campaign.'},{status:409});
+   const {data:campaign,error:campaignError}=await admin.db.from('campaigns').select('provider').eq('id',pair.campaign_id).maybeSingle();
+   if(campaignError||!campaign||!campaign.provider)return NextResponse.json({error:'Unable to verify recording provider.'},{status:409});
+   if(clientApprovalEvidenceRequired(campaign.provider,stage,decision)&&!hasClientApprovalEvidence(b.externalReference,b.notes))
+    return NextResponse.json({error:'FunCrowd client approval requires the provider acceptance reference and confirmation notes for the current submission.'},{status:400});
+  }
   const {data,error}=await admin.db.rpc('record_pair_review',{
    p_pair_id:String(b.pairId),p_stage:stage,p_decision:decision,
    p_notes:b.notes?String(b.notes):null,p_external_reference:b.externalReference?String(b.externalReference):null,

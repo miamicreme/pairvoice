@@ -21,6 +21,12 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+      - name: FunCrowd Phase 1 regression — three cycles
+        run: |
+          for cycle in 1 2 3; do
+            echo "FunCrowd regression cycle $cycle"
+            npm test -- lib/funcrowd-phase1.test.ts lib/funcrowd-phase1-routes.test.ts
+          done
       - name: Production build
         run: npm run build
       - name: Production dependency audit
