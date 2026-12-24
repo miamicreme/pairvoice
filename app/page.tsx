@@ -167,6 +167,6 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
 
   {featured&&<div className="mobileConversionBar"><div>{featuredPayout&&<strong>{featuredPayout}</strong>}<span>{opportunityName(featured,es)}</span></div><TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.qualify} →</TrackedGigLink></div>}
 
-  <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href={es?'/privacy?lang=es':'/privacy?lang=en'}>{es?'Privacidad':'Privacy'}</a><a href={es?'/terms?lang=es':'/terms?lang=en'}>{es?'Términos':'Terms'}</a></div><span>© 2026 PairVoice</span></footer>
+  <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href={es?"/guide?lang=es":"/guide?lang=en"}>{es?"Guía del participante":"Participant guide"}</a><a href={es?"/integrations?lang=es":"/integrations?lang=en"}>{es?"Documentación de integración":"Integration documentation"}</a><a href={es?'/privacy?lang=es':'/privacy?lang=en'}>{es?'Privacidad':'Privacy'}</a><a href={es?'/terms?lang=es':'/terms?lang=en'}>{es?'Términos':'Terms'}</a></div><span>© 2026 PairVoice</span></footer>
  </main>;
 }

@@ -27,6 +27,12 @@ jobs:
             echo "FunCrowd regression cycle $cycle"
             npm test -- lib/funcrowd-phase1.test.ts lib/funcrowd-phase1-routes.test.ts
           done
+      - name: Participant experience and integration documentation regression — three cycles
+        run: |
+          for cycle in 1 2 3; do
+            echo "Participant experience regression cycle $cycle"
+            npm test -- lib/participant-experience.test.tsx lib/participant-enroll.test.ts lib/participant-localization.test.tsx
+          done
       - name: Production build
         run: npm run build
       - name: Production dependency audit
