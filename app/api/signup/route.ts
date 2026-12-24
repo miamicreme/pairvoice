@@ -1,3 +1,4 @@
+import {campaignVisible} from '../../../lib/qa-campaign';
 import{NextRequest,NextResponse}from'next/server';
 import{isValidEmail,normalizeEmail,normalizePhone}from'../../../lib/validation';
 import{serviceClient}from'../../../lib/supabase-server';
@@ -9,6 +10,7 @@ export async function POST(req:NextRequest){
   const countryCode=String(b.countryCode||'').toUpperCase();
   const phone=normalizePhone(b.phone,countryCode);
   if(!b.campaign)return NextResponse.json({error:'Select a gig before creating your account.',code:'MISSING_CAMPAIGN'},{status:400});
+  if(!campaignVisible(String(b.campaign),null,req.headers.get('host')))return NextResponse.json({error:'Gig is not available.',code:'INVALID_CAMPAIGN'},{status:400});
   if(!String(b.firstName||'').trim())return NextResponse.json({error:'Enter your first name.',code:'MISSING_FIRST_NAME'},{status:400});
   if(!isValidEmail(email))return NextResponse.json({error:'Enter a valid email address.',code:'INVALID_EMAIL'},{status:400});
   if(!countryCode||!b.languageCode)return NextResponse.json({error:'This gig is missing country or language settings.',code:'INVALID_GIG_CONFIG'},{status:400});
@@ -18,6 +20,12 @@ export async function POST(req:NextRequest){
 
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,edgeSecret=process.env.PAIRVOICE_EDGE_SHARED_SECRET;
   if(!url||!key||!edgeSecret)return NextResponse.json({error:'Signup service is not configured.'},{status:503});
+
+  const db=serviceClient();
+  const {data:campaign,error:campaignError}=await db.from('campaigns').select('slug,campaign_versions(status,rules)').eq('slug',String(b.campaign)).eq('active',true).maybeSingle();
+  if(campaignError)return NextResponse.json({error:'Unable to verify gig.'},{status:503});
+  const published=campaign?.campaign_versions?.find((version:{status:string;rules:Record<string,unknown>|null})=>version.status==='PUBLISHED');
+  if(!campaign||!published||!campaignVisible(campaign.slug,published.rules,req.headers.get('host')))return NextResponse.json({error:'Gig is not available.',code:'INVALID_CAMPAIGN'},{status:400});
 
   const response=await fetch(url+'/functions/v1/pairvoice-signup',{
    method:'POST',

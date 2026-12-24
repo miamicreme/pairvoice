@@ -1,3 +1,4 @@
+import {isStagingQaHost} from '../../../lib/qa-campaign';
 import {notFound,redirect} from 'next/navigation';
 import {headers} from 'next/headers';
 import Link from 'next/link';
@@ -7,10 +8,9 @@ import {signinPath,uiLanguage,queryValue,type Query,localPath} from '../../../li
 export const dynamic='force-dynamic';
 export default async function MockWork({searchParams}:{searchParams?:Promise<Query>}){
  const q=searchParams?await searchParams:{},pairId=queryValue(q.pairId),h=await headers();
- const configuredSite=(process.env.NEXT_PUBLIC_SITE_URL||'').replace(/\/$/,'');
  // Only the staging origin and known fixture are allowed. No provider calls,
  // recording, real work, or payout operations exist on this page.
- if(process.env.PAIRVOICE_ENVIRONMENT!=='staging'||configuredSite!=='https://staging.pairvoice.com'||h.get('host')!=='staging.pairvoice.com'||!/^[0-9a-f-]{36}$/i.test(pairId))notFound();
+ if(!isStagingQaHost(h.get('host'))||!/^[0-9a-f-]{36}$/i.test(pairId))notFound();
  const lang=uiLanguage(queryValue(q.lang),h.get('accept-language')||'');
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
  if(!data.user)redirect(signinPath(localPath('/qa/mock-work',{pairId,lang}),lang));

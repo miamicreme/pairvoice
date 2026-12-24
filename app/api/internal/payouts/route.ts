@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {serviceClient} from '../../../../lib/supabase-server';
-import {createPayPalPayout} from '../../../../lib/paypal';
+import {createPayPalPayout,paypalPayoutsConfigured} from '../../../../lib/paypal';
 import {subsystemEnabled} from '../../../../lib/subsystem-controls';
 import {resolvePayPalRecipient} from '../../../../lib/payout-recipient';
 import {classifyPayPalSubmitError} from '../../../../lib/paypal-outcome';
@@ -24,6 +24,8 @@ async function reconcile(db:Db,attemptId:string,outcome:'FAILED'|'UNKNOWN',stage
 
 export async function POST(req:NextRequest){
  if(!authorized(req))return NextResponse.json({error:'Forbidden'},{status:403});
+ // Never claim a payout attempt when the provider cannot safely submit/reconcile.
+ if(!paypalPayoutsConfigured())return NextResponse.json({error:'PayPal payout configuration is incomplete or unsafe.'},{status:503});
  const db=serviceClient();
  if(!await subsystemEnabled(db,'PAYOUT'))return NextResponse.json({ok:true,paused:true,processed:0});
  const {data:attempts,error}=await db.from('provider_payout_attempts')

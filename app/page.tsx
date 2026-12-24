@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import {headers} from 'next/headers';
 import {getPublicOpportunities,type PublicOpportunity} from '../lib/public-marketplace';
+import {isQaCampaign} from '../lib/qa-campaign';
 import {LandingTelemetry,TrackedGigLink} from '../components/MarketplaceClientBits';
 
 export const metadata:Metadata={
@@ -16,12 +17,14 @@ const money=(c:number,x:string)=>{try{return new Intl.NumberFormat('en-US',{styl
 const sortOpportunities=(ops:PublicOpportunity[],market:string)=>[...ops].sort((a,b)=>(a.countryCode===market?0:1)-(b.countryCode===market?0:1)||a.name.localeCompare(b.name));
 
 export default async function Home({searchParams}:{searchParams:Promise<{lang?:string}>}){
- const [sp,h,ops]=await Promise.all([searchParams,headers(),getPublicOpportunities()]);
+ const [sp,h]=await Promise.all([searchParams,headers()]);
+ const ops=await getPublicOpportunities(h.get('host'));
  const acceptLanguage=h.get('accept-language')||'en-US';
  const market=sp.lang==='es'?'ES':marketForLocale(acceptLanguage);
  const es=sp.lang==='es'||(!sp.lang&&acceptLanguage.toLowerCase().startsWith('es'));
  const sorted=sortOpportunities(ops,market);
- const featured=sorted.find(o=>o.countryCode===market)||sorted[0]||null;
+ const real=sorted.filter(o=>!isQaCampaign(o.slug,o.requirements));
+ const featured=real.find(o=>o.countryCode===market)||real[0]||null;
  const featuredPayout=featured?.participantPayoutCents!=null?money(featured.participantPayoutCents,featured.payoutCurrency):null;
  const joinHref=(slug:string)=>'/join?campaign='+encodeURIComponent(slug)+'&lang='+(es?'es':'en')+'#signup-form';
  const earlyHref=es?'/join?lang=es&market=ES':'/join?lang=en&market=US';
@@ -108,7 +111,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
 
   <section className="hormoziProof" aria-label={es?'Datos de PairVoice':'PairVoice facts'}>
    <div><b>{t.proofA}</b><span>{t.proofALabel}</span></div>
-   <div><b>{ops.length}</b><span>{t.proofBLabel}</span></div>
+   <div><b>{real.length}</b><span>{t.proofBLabel}</span></div>
    <div><b>{t.proofC}</b><span>{t.proofCLabel}</span></div>
    <div><b>{t.proofD}</b><span>{t.proofDLabel}</span></div>
   </section>
@@ -122,19 +125,20 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
    <div className="sectionIntroV2"><div><div className="eyebrow">{t.open}</div><h2>{t.pick}</h2></div><p>{t.fit}</p></div>
    <div className="missionGridV2">
     {sorted.map((o,n)=>{
-     const payout=o.participantPayoutCents!=null?money(o.participantPayoutCents,o.payoutCurrency):(es?'Pago por confirmar':'Payout being finalized');
+     const qa=isQaCampaign(o.slug,o.requirements);
+     const payout=qa?(es?'Simulación':'Simulation'):o.participantPayoutCents!=null?money(o.participantPayoutCents,o.payoutCurrency):(es?'Pago por confirmar':'Payout being finalized');
      const duration=o.sessionMinutesMin&&o.sessionMinutesMax?o.sessionMinutesMin+'–'+o.sessionMinutesMax+' min':o.sessionMinutesMax?'≤ '+o.sessionMinutesMax+' min':o.sessionMinutesMin?o.sessionMinutesMin+'+ min':null;
      return <article className={'gigCardV2 hormoziOfferCard '+(o.countryCode===market?'marketFit':'')} key={o.slug}>
       <header><span>{String(n+1).padStart(2,'0')}</span><div>{o.countryCode===market&&<b>{es?'TU MERCADO':'YOUR MARKET'}</b>}<small>{marketName(o.countryCode,es)}</small></div></header>
-      <div className="offerCardHeadline"><div><h3>{opportunityName(o,es)}</h3><p className="gigType">{jobFamily(o,es)}</p></div><div><strong>{payout}</strong><small>{o.requiresPair?t.perPair:t.perPerson}</small></div></div>
+      <div className="offerCardHeadline"><div><h3>{opportunityName(o,es)}</h3>{qa&&<p><strong>{es?'SOLO PRUEBAS — sin pago real':'STAGING QA ONLY — no real payment'}</strong></p>}<p className="gigType">{jobFamily(o,es)}</p></div><div><strong>{payout}</strong><small>{qa?(es?'Sin pago real':'No real payment'):o.requiresPair?t.perPair:t.perPerson}</small></div></div>
       <dl className="offerQuickFacts">
-       <div><dt>{t.what}</dt><dd>{t.whatText}</dd></div>
-       <div><dt>{t.when}</dt><dd>{t.whenText}</dd></div>
-       {duration&&<div><dt>{t.effort}</dt><dd>{duration}{o.sessionCount&&o.sessionCount>1?' × '+o.sessionCount:''}</dd></div>}
+       <div><dt>{t.what}</dt><dd>{qa?(es?'Prueba simulada; no grabes audio.':'Mock test; do not record audio.'):t.whatText}</dd></div>
+       <div><dt>{t.when}</dt><dd>{qa?(es?'Sin pago real.':'No real payment.'):t.whenText}</dd></div>
+       {duration&&<div><dt>{t.effort}</dt><dd>{duration}{o.sessionCount&&o.sessionCount>1?' × '+o.sessionCount:''}{o.slug==='es-spain-v1'&&<small> · {es?'Objetivo por sesión; más de 20 y menos de 24 minutos.':'Target per session; acceptance window: over 20 and under 24 minutes.'}</small>}</dd></div>}
        <div><dt>{t.next}</dt><dd>{t.nextText}</dd></div>
       </dl>
       <div className="chips"><span>{o.languageCode.toUpperCase()}</span><span>{o.requiresPair?t.partner:t.solo}</span>{o.sessionCount&&<span>{o.sessionCount} {t.sessions}</span>}{o.deviceRequirement&&<span>{o.deviceRequirement}</span>}</div>
-      <TrackedGigLink className="gigCtaV2" slug={o.slug} href={joinHref(o.slug)}>{t.qualify} →</TrackedGigLink>
+      <TrackedGigLink className="gigCtaV2" slug={o.slug} href={joinHref(o.slug)}>{qa?(es?'Iniciar prueba':'Run QA test'):t.qualify} →</TrackedGigLink>
      </article>
     })}
     {!sorted.length&&<article className="gigCardV2 emptyGig"><h3>{t.catalogUnavailable}</h3></article>}

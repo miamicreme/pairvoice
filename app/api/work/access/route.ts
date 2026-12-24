@@ -1,3 +1,4 @@
+import {campaignVisible} from '../../../../lib/qa-campaign';
 import {NextRequest,NextResponse} from 'next/server';
 import {sessionClient,serviceClient} from '../../../../lib/supabase-server';
 import {workDevice,selectedWorkDestination} from '../../../../lib/work-access';
@@ -22,7 +23,7 @@ function workError(message:string){
  const code=Object.keys(codes).find(key=>message.includes(key))||'work_update_failed';
  return NextResponse.json({code,error:codes[code]||'Unable to update work status.'},{status:code==='work_member_forbidden'?403:code==='work_paused'?503:409});
 }
-async function context(pairId:string){
+async function context(pairId:string,host:string|null){
  const auth=await sessionClient(),{data}=await auth.auth.getUser();
  if(!data.user)return null;
  const db=serviceClient();
@@ -33,13 +34,18 @@ async function context(pairId:string){
  if(!ids.length)return null;
  const {data:member}=await db.from('pair_members').select('pair_id').eq('pair_id',pairId).in('enrollment_id',ids).eq('active',true).maybeSingle();
  if(!member)return null;
+ const {data:pair,error:pairError}=await db.from('pairs').select('campaign_id,campaign_version_id').eq('id',pairId).maybeSingle();
+ if(pairError||!pair)return null;
+ const {data:campaign,error:campaignError}=await db.from('campaigns').select('slug').eq('id',pair.campaign_id).maybeSingle();
+ const {data:version,error:versionError}=await db.from('campaign_versions').select('rules').eq('id',pair.campaign_version_id).maybeSingle();
+ if(campaignError||versionError||!campaign||!version||!campaignVisible(campaign.slug,version.rules,host))return null;
  return {db,participant};
 }
 
 export async function GET(req:NextRequest){
  const pairId=req.nextUrl.searchParams.get('pairId')||'';
  if(!uuid.test(pairId))return NextResponse.json({error:'pairId is required.'},{status:400});
- const ctx=await context(pairId);if(!ctx)return NextResponse.json({error:'Forbidden'},{status:403});
+ const ctx=await context(pairId,req.headers.get('host'));if(!ctx)return NextResponse.json({error:'Forbidden'},{status:403});
  const {data,error}=await ctx.db.from('work_provider_runs').select('id,state,attempt_number').eq('pair_id',pairId).in('state',['READY','LAUNCHING','IN_PROGRESS','SUBMITTED','REWORK_REQUIRED','MANUAL_REVIEW']).order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(error)return NextResponse.json({error:'Unable to load work access.'},{status:500});
  if(!data)return NextResponse.json({error:'Work access has not been prepared yet.'},{status:409});
@@ -52,7 +58,7 @@ export async function POST(req:NextRequest){
  try{
   const b=await req.json(),pairId=String(b.pairId||''),runId=String(b.runId||''),action=String(b.action||'').toUpperCase();
   if(!uuid.test(pairId))return NextResponse.json({error:'pairId is required.'},{status:400});
-  const ctx=await context(pairId);if(!ctx)return NextResponse.json({error:'Forbidden'},{status:403});
+  const ctx=await context(pairId,req.headers.get('host'));if(!ctx)return NextResponse.json({error:'Forbidden'},{status:403});
   const device=workDevice(req.headers.get('user-agent')||'');
   if(b.prepare===true){
    // The DB owns idempotency; never trust a caller-supplied key.

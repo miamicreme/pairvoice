@@ -88,7 +88,12 @@ const COPY={
       "activity": "Recent activity",
       "view": "View",
       "empty": "No earnings yet.",
-      "latest": "Latest payout"
+      "latest": "Latest payout",
+      "currency": "Currency",
+      "currencyUnavailable": "The requested currency is not available. Showing",
+      "unavailable": "Your balance could not be verified. Refresh and try again before requesting a payout.",
+      "historyUnavailable": "Recent activity is unavailable right now.",
+      "methodUnavailable": "Payout methods could not be loaded. No payout can be requested right now."
     },
     "actions": {
       "next": "NEXT STEP",
@@ -205,7 +210,12 @@ const COPY={
       "activity": "Actividad reciente",
       "view": "Ver",
       "empty": "Todavía no hay ganancias.",
-      "latest": "Último pago"
+      "latest": "Último pago",
+      "currency": "Moneda",
+      "currencyUnavailable": "La moneda solicitada no está disponible. Mostrando",
+      "unavailable": "No se pudo verificar tu saldo. Actualiza e inténtalo de nuevo antes de solicitar un cobro.",
+      "historyUnavailable": "La actividad reciente no está disponible en este momento.",
+      "methodUnavailable": "No se pudieron cargar los métodos de cobro. No se puede solicitar un cobro en este momento."
     },
     "actions": {
       "next": "SIGUIENTE PASO",

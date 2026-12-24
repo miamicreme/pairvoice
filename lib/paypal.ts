@@ -1,15 +1,23 @@
 type PayPalMode='sandbox'|'live';
 
-function baseUrl(){
- const mode=(process.env.PAYPAL_MODE||'sandbox').toLowerCase() as PayPalMode;
+export function paypalBaseUrl(env:Record<string,string|undefined>=process.env){
+ const mode=(env.PAYPAL_MODE||'sandbox').toLowerCase() as PayPalMode;
+ if(mode!=='live'&&mode!=='sandbox')throw new Error('paypal_invalid_mode');
+ // Live money movement requires explicit production configuration, even if
+ // staging were accidentally given live credentials and PAYPAL_MODE=live.
+ if(mode==='live'&&(env.PAIRVOICE_ENVIRONMENT!=='production'||!['https://pairvoice.com','https://www.pairvoice.com'].includes((env.NEXT_PUBLIC_SITE_URL||'').replace(/\/$/,''))))throw new Error('paypal_live_mode_requires_production');
  return mode==='live'?'https://api-m.paypal.com':'https://api-m.sandbox.paypal.com';
+}
+
+export function paypalPayoutsConfigured(env:Record<string,string|undefined>=process.env){
+ try{paypalBaseUrl(env);return Boolean(env.PAYPAL_CLIENT_ID&&env.PAYPAL_CLIENT_SECRET&&env.PAYPAL_WEBHOOK_ID)}catch{return false}
 }
 
 async function accessToken(){
  const id=process.env.PAYPAL_CLIENT_ID,secret=process.env.PAYPAL_CLIENT_SECRET;
  if(!id||!secret)throw new Error('paypal_credentials_missing');
  const auth=Buffer.from(`${id}:${secret}`).toString('base64');
- const r=await fetch(`${baseUrl()}/v1/oauth2/token`,{
+ const r=await fetch(`${paypalBaseUrl()}/v1/oauth2/token`,{
   method:'POST',
   headers:{Authorization:`Basic ${auth}`,'Content-Type':'application/x-www-form-urlencoded'},
   body:'grant_type=client_credentials',
@@ -31,7 +39,7 @@ export async function createPayPalPayout(input:{
 }){
  const token=await accessToken();
  const amount=(input.amountCents/100).toFixed(2);
- const r=await fetch(`${baseUrl()}/v1/payments/payouts`,{
+ const r=await fetch(`${paypalBaseUrl()}/v1/payments/payouts`,{
   method:'POST',
   headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
   body:JSON.stringify({
@@ -71,7 +79,7 @@ export async function verifyPayPalWebhook(headers:Headers,event:unknown){
   webhook_id:webhookId,
   webhook_event:event
  };
- const r=await fetch(`${baseUrl()}/v1/notifications/verify-webhook-signature`,{
+ const r=await fetch(`${paypalBaseUrl()}/v1/notifications/verify-webhook-signature`,{
   method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
   body:JSON.stringify(body),cache:'no-store'
  });
