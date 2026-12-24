@@ -9,7 +9,9 @@ export const metadata:Metadata={
 };
 
 const marketForLocale=(l:string)=>{const first=(l||'en-US').split(',')[0].split(';')[0].trim().replace('_','-');const p=first.split('-');return(p[1]||'').toUpperCase()||'UNKNOWN'};
-const marketName=(c:string)=>({US:'United States',ES:'Spain',CA:'Canada',GB:'United Kingdom',AU:'Australia',MX:'Mexico',AR:'Argentina',CO:'Colombia'} as Record<string,string>)[c]||c;
+const marketName=(c:string,es:boolean)=>{try{return new Intl.DisplayNames([es?'es':'en-US'],{type:'region'}).of(c)||c}catch{return c}};
+const opportunityName=(o:PublicOpportunity,es:boolean)=>es?(({ 'Spain Spanish Conversation Recording':'Grabación de conversaciones en español de España', 'U.S. English Conversation Recording':'Grabación de conversaciones en inglés de Estados Unidos' } as Record<string,string>)[o.name]||o.name):o.name;
+const jobFamily=(o:PublicOpportunity,es:boolean)=>es?(({ 'Paired Conversation Recording':'Grabación de conversaciones en pareja', 'Voice recording':'Grabación de voz' } as Record<string,string>)[o.jobFamily||'Voice recording']||o.jobFamily):o.jobFamily||'Voice recording';
 const money=(c:number,x:string)=>{try{return new Intl.NumberFormat('en-US',{style:'currency',currency:x,maximumFractionDigits:0}).format(c/100)}catch{return'$'+Math.round(c/100)}};
 const sortOpportunities=(ops:PublicOpportunity[],market:string)=>[...ops].sort((a,b)=>(a.countryCode===market?0:1)-(b.countryCode===market?0:1)||a.name.localeCompare(b.name));
 
@@ -60,14 +62,14 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
   footer:'Your voice has value.',catalogUnavailable:'No gigs are published right now.'
  };
 
- return <main className="pv2 hormoziPage">
+ return <main className="pv2 hormoziPage" lang={es?'es':'en'}>
   <LandingTelemetry market={market}/>
 
-  <nav className="pvnav hormoziNav" aria-label="Primary">
-   <a className="logo" href={es?'/?lang=es':'/'} aria-label="PairVoice home">PAIR<span>VOICE</span></a>
+  <nav className="pvnav hormoziNav" aria-label={es?'Navegación principal':'Primary'}>
+   <a className="logo" href={es?'/?lang=es':'/?lang=en'} aria-label={es?'Inicio de PairVoice':'PairVoice home'}>PAIR<span>VOICE</span></a>
    <div className="navlinks"><a href="#gigs">{t.work}</a><a href="#how">{t.how}</a><a href="#faq">{t.faq}</a></div>
    <div className="navright">
-    <div className="langToggle" aria-label="Language"><a className={!es?'active':''} href="/?lang=en">EN</a><a className={es?'active':''} href="/?lang=es">ES</a></div>
+    <div className="langToggle" aria-label={es?'Idioma':'Language'}><a className={!es?'active':''} href="/?lang=en">EN</a><a className={es?'active':''} href="/?lang=es">ES</a></div>
     <a className="navsignin" href={es?'/signin?lang=es':'/signin?lang=en'}>{t.signIn}</a>
     <a className="navcta" href={featured?joinHref(featured.slug):earlyHref}>{t.qualify}</a>
    </div>
@@ -80,8 +82,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
     <p className="hormoziLead">{t.lead}</p>
 
     {featured&&featuredPayout&&<div className="heroDeal">
-     <div className="heroDealMain"><span>{t.available}</span><strong>{featuredPayout}</strong><b>{featured.name}</b><small>{featured.requiresPair?t.perPair:t.perPerson}</small></div>
-     <div className="heroDealMeta"><span>{marketName(featured.countryCode)}</span><span>{featured.languageCode.toUpperCase()}</span><span>{featured.requiresPair?t.partner:t.solo}</span></div>
+     <div className="heroDealMain"><span>{t.available}</span><strong>{featuredPayout}</strong><b>{opportunityName(featured,es)}</b><small>{featured.requiresPair?t.perPair:t.perPerson}</small></div>
+     <div className="heroDealMeta"><span>{marketName(featured.countryCode,es)}</span><span>{featured.languageCode.toUpperCase()}</span><span>{featured.requiresPair?t.partner:t.solo}</span></div>
     </div>}
 
     <div className="hormoziActions">
@@ -92,7 +94,7 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
    </div>
 
    <aside className="productStory hormoziStory" aria-label={es?'Cómo funciona PairVoice':'How PairVoice works'}>
-    <div className="storyTop"><span>PAIRVOICE FLOW</span><b>{es?'Un camino claro desde aquí hasta el trabajo.':'A clear path from here to the work.'}</b></div>
+    <div className="storyTop"><span>{es?'PROCESO DE PAIRVOICE':'PAIRVOICE FLOW'}</span><b>{es?'Un camino claro desde aquí hasta el trabajo.':'A clear path from here to the work.'}</b></div>
     <div className="storyOrb" aria-hidden="true"><div className="waveBars">{[28,48,72,96,68,46,26].map((h,i)=><i key={i} style={{height:h}}/> )}</div></div>
     <div className="storySteps">
      <div><span>01</span><b>{es?'CUENTA':'ACCOUNT'}</b></div><i>→</i>
@@ -123,8 +125,8 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
      const payout=o.participantPayoutCents!=null?money(o.participantPayoutCents,o.payoutCurrency):(es?'Pago por confirmar':'Payout being finalized');
      const duration=o.sessionMinutesMin&&o.sessionMinutesMax?o.sessionMinutesMin+'–'+o.sessionMinutesMax+' min':o.sessionMinutesMax?'≤ '+o.sessionMinutesMax+' min':o.sessionMinutesMin?o.sessionMinutesMin+'+ min':null;
      return <article className={'gigCardV2 hormoziOfferCard '+(o.countryCode===market?'marketFit':'')} key={o.slug}>
-      <header><span>{String(n+1).padStart(2,'0')}</span><div>{o.countryCode===market&&<b>{es?'TU MERCADO':'YOUR MARKET'}</b>}<small>{marketName(o.countryCode)}</small></div></header>
-      <div className="offerCardHeadline"><div><h3>{o.name}</h3><p className="gigType">{o.jobFamily||'Voice recording'}</p></div><div><strong>{payout}</strong><small>{o.requiresPair?t.perPair:t.perPerson}</small></div></div>
+      <header><span>{String(n+1).padStart(2,'0')}</span><div>{o.countryCode===market&&<b>{es?'TU MERCADO':'YOUR MARKET'}</b>}<small>{marketName(o.countryCode,es)}</small></div></header>
+      <div className="offerCardHeadline"><div><h3>{opportunityName(o,es)}</h3><p className="gigType">{jobFamily(o,es)}</p></div><div><strong>{payout}</strong><small>{o.requiresPair?t.perPair:t.perPerson}</small></div></div>
       <dl className="offerQuickFacts">
        <div><dt>{t.what}</dt><dd>{t.whatText}</dd></div>
        <div><dt>{t.when}</dt><dd>{t.whenText}</dd></div>
@@ -145,21 +147,21 @@ export default async function Home({searchParams}:{searchParams:Promise<{lang?:s
   </section>
 
   <section className="flowSectionV2 hormoziHow" id="how">
-   <div className="eyebrow">PAIRVOICE FLOW</div><h2>{t.howTitle}</h2>
+   <div className="eyebrow">{es?'PROCESO DE PAIRVOICE':'PAIRVOICE FLOW'}</div><h2>{t.howTitle}</h2>
    <div className="flowRail">{t.steps.map((x,i)=><article key={x[0]}><span>0{i+1}</span><div><h3>{x[0]}</h3><p>{x[1]}</p></div></article>)}</div>
   </section>
 
   <section className="faqSection" id="faq">
-   <div className="sectionIntroV2"><div><div className="eyebrow">FAQ</div><h2>{t.faqTitle}</h2></div><p>{es?'Las reglas importantes aparecen antes del trabajo.':'The important rules appear before the work.'}</p></div>
+   <div className="sectionIntroV2"><div><div className="eyebrow">{es?'PREGUNTAS FRECUENTES':'FAQ'}</div><h2>{t.faqTitle}</h2></div><p>{es?'Las reglas importantes aparecen antes del trabajo.':'The important rules appear before the work.'}</p></div>
    <div className="faqGrid">{t.faqs.map(item=><details key={item[0]}><summary>{item[0]}<span>+</span></summary><p>{item[1]}</p></details>)}</div>
   </section>
 
   <section className="finalOffer">
    <div><div className="eyebrow">{t.finalEyebrow}</div><h2>{t.finalTitle}</h2><p>{t.finalBody}</p></div>
-   <aside className="finalOfferAction">{featuredPayout&&<strong>{featuredPayout}</strong>}{featured&&<span>{featured.name}</span>}{featured?<TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.finalCta} →</TrackedGigLink>:<a href={earlyHref}>{t.create} →</a>}<small>{es?'Gratis para entrar · Sin tarjeta':'Free to join · No card required'}</small></aside>
+   <aside className="finalOfferAction">{featuredPayout&&<strong>{featuredPayout}</strong>}{featured&&<span>{opportunityName(featured,es)}</span>}{featured?<TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.finalCta} →</TrackedGigLink>:<a href={earlyHref}>{t.create} →</a>}<small>{es?'Gratis para entrar · Sin tarjeta':'Free to join · No card required'}</small></aside>
   </section>
 
-  {featured&&<div className="mobileConversionBar"><div>{featuredPayout&&<strong>{featuredPayout}</strong>}<span>{featured.name}</span></div><TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.qualify} →</TrackedGigLink></div>}
+  {featured&&<div className="mobileConversionBar"><div>{featuredPayout&&<strong>{featuredPayout}</strong>}<span>{opportunityName(featured,es)}</span></div><TrackedGigLink slug={featured.slug} href={joinHref(featured.slug)}>{t.qualify} →</TrackedGigLink></div>}
 
   <footer><div className="logo">PAIR<span>VOICE</span></div><p>{t.footer}</p><div className="footerLinks"><a href={es?'/privacy?lang=es':'/privacy?lang=en'}>{es?'Privacidad':'Privacy'}</a><a href={es?'/terms?lang=es':'/terms?lang=en'}>{es?'Términos':'Terms'}</a></div><span>© 2026 PairVoice</span></footer>
  </main>;
