@@ -21,6 +21,31 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm test
+      - name: FunCrowd Phase 1 regression — three cycles
+        run: |
+          for cycle in 1 2 3; do
+            echo "FunCrowd regression cycle $cycle"
+            npm test -- lib/funcrowd-phase1.test.ts lib/funcrowd-phase1-routes.test.ts
+          done
+      - name: Participant experience and integration documentation regression — three cycles
+        run: |
+          for cycle in 1 2 3; do
+            echo "Participant experience regression cycle $cycle"
+            npm test -- lib/participant-experience.test.tsx lib/participant-enroll.test.ts lib/participant-localization.test.tsx
+          done
+      - name: FunCrowd guided participant regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            echo "Guided participant regression cycle $cycle"
+            npm test -- lib/funcrowd-guidance.test.tsx lib/funcrowd-guidance-routes.test.ts
+          done
+      - name: Payout settlement regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            npm test -- lib/paypal-settlement.test.ts lib/paypal-outcome.test.ts lib/payout-recipient.test.ts lib/paypal-recovery.test.ts
+          done
       - name: Production build
         run: npm run build
       - name: Production dependency audit
@@ -69,5 +94,22 @@ jobs:
             echo "Running $testfile"
             psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$testfile"
           done
+      - name: Guided workflow database regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            echo "Guided workflow database cycle $cycle"
+            psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/funcrowd_guidance.sql
+          done
+      - name: Payout routing database regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/payout_routing_invariants.sql
+          done
       - name: Backup and restore drill
         run: docker exec -i -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" bash -s < scripts/verify-backup-restore.sh
+      - name: Production 0042 upgrade and rollback rehearsal — three cycles
+        run: bash scripts/verify-production-upgrade.sh
+      - name: Verify concurrent existing-partner requests
+        run: bash scripts/verify-existing-partner-concurrency.sh

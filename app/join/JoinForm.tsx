@@ -111,7 +111,7 @@ export default function JoinForm({initial}:{initial:ReturnType<typeof initialJoi
      {campaign&&!selected&&<p role="status">{catalogFailed?(es?'No se pudo cargar el proyecto. Recarga la página.':'Unable to load this gig. Reload the page.'):(es?'Cargando proyecto…':'Loading gig…')}</p>}{error&&<div className="error"><p>{error}</p>{errorCode==='PHONE_ALREADY_REGISTERED'&&<div className="identityRecovery"><button type="button" onClick={()=>{setError('');setErrorCode('');document.getElementById('join-phone')?.focus()}}>{es?'Usar otro número':'Use a different number'}</button><a href={signinHref}>{es?'Entrar a mi cuenta':'Sign in to my account'}</a></div>}</div>}<button disabled={busy||!!campaign&&!selected}>{busy?t.saving:t.button+' →'}</button>
      <small>{es?'No necesitas tarjeta para crear una cuenta.':'No card required to create an account.'}</small>
     </form>}
-    <a className="joinSigninLink" href={signinHref}>{t.signin}</a>
+    <a className="joinSigninLink" href={signinHref}>{t.signin}</a><a className="joinSigninLink" href={localPath("/guide",{lang})}>{es?"Guía del participante":"Participant guide"} →</a>
    </div>
   </section>
  </main>;

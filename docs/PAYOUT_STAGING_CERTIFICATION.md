@@ -1,0 +1,6 @@
+# Staging payout integrity
+
+- Migration 0049 binds payout requests to participant, amount, currency and key; binds attempt keys to the exact payout; maps verified PayPal methods to `paypal-payouts`, manual and Cash App to `manual-payout`. No historical attempts rewritten.
+- Signed payout item events retrieve the authoritative provider item from the configured PayPal API and verify item, attempt, batch (when known), exact amount, currency and frozen recipient. Nonterminal or ambiguous outcomes remain reserved; contradictory terminal outcomes require finance review. Raw recipient data is not stored in webhook result metadata.
+- Sandbox execution requires `PAYPAL_SANDBOX_RECIPIENT` (exact approved fictional recipient); keep PAYOUT disabled except during an explicitly isolated sandbox certification. Staging wallet labels test balances and disables request buttons when payout is paused.
+- Pre-deployment rollback-only routing regression passed 3/3 on the original staging DB. CI adds three routing and three settlement checks. After deployment run staging rollback tests, authenticated wallet smoke tests and three actual isolated revenue cycles. Provider-only sandbox successes do not count as complete PairVoice payout certification. Production unchanged; no real payout authorized.

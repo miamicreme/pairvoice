@@ -41,3 +41,5 @@ npm test
 npm run build
 
 See docs/ARCHITECTURE.md, docs/DATABASE.md, docs/TESTING.md and docs/DEVLOG.md.
+
+Public documentation: `/guide` and `/integrations` (English and Spanish), with a repository reference in [docs/PUBLIC_INTEGRATION_GUIDE.md](docs/PUBLIC_INTEGRATION_GUIDE.md).
