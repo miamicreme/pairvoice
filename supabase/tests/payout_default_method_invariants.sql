@@ -57,6 +57,11 @@ begin
  -- CR-03: the submission claim can be won exactly once.
  update participant_payout_methods set is_default=false where participant_id=p;
  r:=set_payout_method_status(m3,'VERIFIED',null,'TEST','PAYMENTS','ok');
+ -- The original request cannot use a disabled recipient or silently switch to the new default.
+ begin perform create_payout_attempt(payout,'default-test:disabled-attempt',null,'TEST'); raise exception 'disabled_frozen_method_allowed';
+ exception when others then if sqlerrm<>'frozen_verified_payout_method_required' then raise; end if; end;
+ payout:=request_participant_payout(p,1000,'USD','default-test:fresh-request');
+ if (select payout_method_id from payouts where id=payout)<>m3 then raise exception 'fresh_request_wrong_method'; end if;
  attempt:=create_payout_attempt(payout,'default-test:attempt',null,'TEST');
  update provider_payout_attempts set submit_claimed_at=now() where id=attempt and state='PROCESSING' and provider_reference is null and submit_claimed_at is null;
  get diagnostics n=row_count; if n<>1 then raise exception 'first_claim_failed'; end if;
