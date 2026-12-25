@@ -22,3 +22,6 @@ PairVoice owns account, enrollment, partner, consent/readiness, work-attempt han
 Before adding a provider: obtain authorization, define versioned market/language/eligibility/device and recording rules, samples, separate consent, access scope and capacity, project/attempt references, evidence and correction path, support escalation and a test environment. For more detail see FUNCROWD_PHASE_1_OPERATIONS.md (internal operational reference).
 
 Release checklist and participant-experience engineering record: [PARTICIPANT_EXPERIENCE_RELEASE.md](PARTICIPANT_EXPERIENCE_RELEASE.md).
+
+## Guided preparation, session reporting and correction
+See [FUNCROWD_GUIDED_WORKFLOW.md](FUNCROWD_GUIDED_WORKFLOW.md). The bilingual participant checklist reports individual preparation and each current-attempt topic, organizer approval claim, duration and upload status. It never overrides official gates. Saved reports are required before FunCrowd participant submission; client verification remains manual. Private session routes are not integrations for third parties. QA can specify participant-facing correction text and topic numbers without exposing internal notes. The previous attempt is retained and uploads must be reconfirmed for the new attempt.

@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import type {UiLanguage} from '../lib/locale-navigation';
 import {isFunCrowd} from '../lib/funcrowd-phase1';
+import FunCrowdGuidance from './FunCrowdGuidance';
 
 type Access={
  runId:string;providerName:string;providerKey:string;selectedLaunchUrl?:string|null;
@@ -13,7 +14,7 @@ const words={
  es:{submitted:'Enviado para revisión',submittedCopy:'Tu envío se ha notificado, pero todavía no está aprobado. PairVoice te informará después de la revisión y confirmación del proveedor.',internalQa:'Revisión de calidad de PairVoice',clientQa:'Esperando la confirmación del proveedor',handoff:'Instala o abre FunCrowd en tu teléfono. Completa tu perfil, únete al proyecto asignado con la invitación autorizada y conecta con tu compañero mediante su correo registrado en FunCrowd. Sigue las instrucciones aprobadas sobre temas, consentimiento y grabación; comprueba cada archivo enviado antes de regresar aquí.',mobileOnly:'Para grabar en FunCrowd necesitas un dispositivo móvil compatible. Inicia sesión en PairVoice desde tu teléfono para continuar.',reported:'He enviado el trabajo en FunCrowd →',rework:'Se requiere una corrección',recording:'Continúa tu grabación',ready:'Tu pareja está lista para trabajar',copy:'PairVoice elige el proveedor adecuado para tu dispositivo y mantiene visible el código del proyecto.',preparing:'Preparando…',loadRework:'Abrir intento de corrección actual →',load:'Obtener acceso al trabajo →',provider:'Proveedor:',code:'Código de invitación:',open:'Abrir',noDestination:'El enlace del proveedor no está configurado para este dispositivo. Contacta con el soporte de PairVoice.',save:'Guardando…',submit:'He terminado y enviado el trabajo →',network:'No se ha podido conectar. Inténtalo de nuevo.',failed:'No se ha podido actualizar el estado. Inténtalo de nuevo.',pair:'Pareja',stale:'Este intento de trabajo ha cambiado. Vuelve a cargar el proyecto.',gates:'El trabajo está en pausa hasta superar todas las comprobaciones.',paused:'Los nuevos trabajos están temporalmente en pausa.',unstarted:'Inicia el trabajo antes de enviarlo.',support:'El estado del trabajo requiere una revisión del soporte.'}
 };
 
-export default function WorkAccessCard({pairId,pairCode,campaignName,state,lang='en'}:{pairId:string;pairCode:string;campaignName:string;state:string;lang?:UiLanguage}){
+export default function WorkAccessCard({pairId,pairCode,campaignName,state,provider,lang='en'}:{pairId:string;pairCode:string;campaignName:string;state:string;provider?:string|null;lang?:UiLanguage}){
  const w=words[lang],es=lang==='es';
  const guide=es?'Guía del participante':'Participant guide';
  const checklist=es?['Verifica las cuentas y la conexión con tu compañero.','Sigue las reglas y el consentimiento del proyecto.','Completa y comprueba todas las cargas exigidas.']:['Verify both accounts and your partner connection.','Follow the project rules and consent prompts.','Complete and verify every required upload.'];
@@ -21,8 +22,10 @@ export default function WorkAccessCard({pairId,pairCode,campaignName,state,lang=
 
  const[access,setAccess]=useState<Access|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[submitted,setSubmitted]=useState(['SUBMITTED','INTERNAL_QA','CLIENT_QA'].includes(state));
  const [started,setStarted]=useState(state==='RECORDING');
+ const [allReported,setAllReported]=useState(false);
+ const funCrowd=isFunCrowd(access?.providerKey||provider);
  function message(code?:string){
-  switch(code){case 'provider_launch_destination_missing':return w.noDestination;case 'stale_work_attempt':return w.stale;case 'readiness_gates_incomplete':return w.gates;case 'work_paused':return w.paused;case 'work_not_started':return w.unstarted;case 'work_run_pair_state_mismatch':case 'active_work_run_missing':return w.support;default:return w.failed}
+  switch(code){case 'guidance_uploads_incomplete':return es?'Guarda todas las cargas verificadas del intento actual.':'Save all verified uploads for the current attempt.';case 'provider_launch_destination_missing':return w.noDestination;case 'stale_work_attempt':return w.stale;case 'readiness_gates_incomplete':return w.gates;case 'work_paused':return w.paused;case 'work_not_started':return w.unstarted;case 'work_run_pair_state_mismatch':case 'active_work_run_missing':return w.support;default:return w.failed}
  }
  async function load(){
   if(busy)return;setBusy(true);setError('');
@@ -34,7 +37,7 @@ export default function WorkAccessCard({pairId,pairCode,campaignName,state,lang=
   }catch{setError(w.network)}finally{setBusy(false)}
  }
  async function update(action:'START'|'SUBMIT'){
-  if(!access||busy||(action==='START'&&!access.selectedLaunchUrl)||(action==='SUBMIT'&&!started))return;
+  if(!access||busy||(action==='START'&&!access.selectedLaunchUrl)||(action==='SUBMIT'&&(!started||(funCrowd&&!allReported))))return;
   setBusy(true);setError('');
   const tab=action==='START'?window.open('about:blank','_blank'):null;if(tab)tab.opener=null;
   try{
@@ -49,7 +52,7 @@ export default function WorkAccessCard({pairId,pairCode,campaignName,state,lang=
    }else setSubmitted(true);
   }catch{tab?.close();setError(w.network)}finally{setBusy(false)}
  }
- if(submitted)return <article className="opportunityCard"><small>{campaignName}</small><h3>{state==='CLIENT_QA'?w.clientQa:state==='INTERNAL_QA'?w.internalQa:w.submitted}</h3><p>{w.pair} {pairCode}. {w.submittedCopy}</p></article>;
+ if(submitted)return <article className="opportunityCard"><small>{campaignName}</small><h3>{state==='CLIENT_QA'?w.clientQa:state==='INTERNAL_QA'?w.internalQa:w.submitted}</h3><p>{w.pair} {pairCode}. {w.submittedCopy}</p>{funCrowd&&<FunCrowdGuidance pairId={pairId} lang={lang} refreshKey={'submitted:'+String(access?.attemptNumber||'')}/>}</article>;
  return <article className="opportunityCard" lang={lang}>
   <small>{campaignName}</small><h3>{state==='REWORK_REQUIRED'?w.rework:state==='RECORDING'?w.recording:w.ready}</h3>
   <p>{w.pair} {pairCode}. {w.copy}</p>
@@ -60,7 +63,8 @@ export default function WorkAccessCard({pairId,pairCode,campaignName,state,lang=
    {isFunCrowd(access.providerKey)&&<><p>{w.handoff}</p><ol className="workChecklist">{checklist.map(step=><li key={step}>{step}</li>)}</ol></>}
    {access.invitationCode&&<p><strong>{w.code}</strong> <code>{access.invitationCode}</code></p>}
    {access.selectedLaunchUrl?<button className="primary" disabled={busy} onClick={()=>void update('START')}>{w.open} {access.providerName} →</button>:<p>{isFunCrowd(access.providerKey)?w.mobileOnly:w.noDestination}</p>}
-   <div style={{marginTop:16}}><button onClick={()=>void update('SUBMIT')} disabled={busy||!started}>{busy?w.save:isFunCrowd(access.providerKey)?w.reported:w.submit}</button></div>
+   {funCrowd&&<FunCrowdGuidance pairId={pairId} lang={lang} refreshKey={access.runId+':'+access.attemptNumber} onComplete={setAllReported}/>}
+   <div style={{marginTop:16}}><button onClick={()=>void update('SUBMIT')} disabled={busy||!started||(funCrowd&&!allReported)}>{busy?w.save:isFunCrowd(access.providerKey)?w.reported:w.submit}</button></div>
   </>}
   {error&&<><p role="alert">{error}</p><a className="experienceLink" href={'/guide?lang='+lang+'#recover'}>{es?'Resolver un problema':'Troubleshoot a problem'} →</a></>}
  </article>;

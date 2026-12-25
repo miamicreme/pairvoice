@@ -33,6 +33,13 @@ jobs:
             echo "Participant experience regression cycle $cycle"
             npm test -- lib/participant-experience.test.tsx lib/participant-enroll.test.ts lib/participant-localization.test.tsx
           done
+      - name: FunCrowd guided participant regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            echo "Guided participant regression cycle $cycle"
+            npm test -- lib/funcrowd-guidance.test.tsx lib/funcrowd-guidance-routes.test.ts
+          done
       - name: Production build
         run: npm run build
       - name: Production dependency audit
@@ -80,6 +87,13 @@ jobs:
           for testfile in supabase/tests/*.sql; do
             echo "Running $testfile"
             psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$testfile"
+          done
+      - name: Guided workflow database regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            echo "Guided workflow database cycle $cycle"
+            psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/tests/funcrowd_guidance.sql
           done
       - name: Backup and restore drill
         run: docker exec -i -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" bash -s < scripts/verify-backup-restore.sh
