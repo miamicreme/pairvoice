@@ -31,3 +31,5 @@ Target: 9/10 engineering/design for participant experience and public integratio
 
 ## Pre-merge evidence
 - Three rollback-only full fixture cycles on canonical PairVoice Staging (original September project), each `FUNCROWD_GUIDANCE_PASS`. Tests include actual guarded submit, duplicate submit readback, atomic topic rework, revision checks, old attempt rejection, opt-in email scope, and no leakage of private notes. No fixture persists. Three local helper cycles completed 13 assertions each. Full app CI/build and deployed browser verification are separate gates.
+
+The public participant guide includes bilingual illustrated troubleshooting paths for missing verification email, already-joined/missing project, microphone permissions, partner eligibility, paused upload and playback versus destructive restart. The paths use descriptive labels rather than reproducing third-party app screens; source screenshots may include historical access details and are not republished.

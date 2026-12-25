@@ -35,9 +35,11 @@ export default function QaConsole(){
    correction={runId:current.runId,attempt:current.attempt,correctionTopics:topics,participantInstructions:instructions.trim()};
   }
   setBusy(pair.id);setError('');
-  const r=await fetch('/api/admin/qa',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId:pair.id,stage,decision,notes,externalReference,...correction,idempotencyKey:`qa:${pair.id}:${stage}:${crypto.randomUUID()}`})});
-  const d=await r.json();setBusy('');
-  if(!r.ok){setError(d.error||'Review failed.');return}setReports(v=>{const next={...v};delete next[pair.id];return next});await load();
+  try{
+   const r=await fetch('/api/admin/qa',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pairId:pair.id,stage,decision,notes,externalReference,...correction,idempotencyKey:`qa:${pair.id}:${stage}:${crypto.randomUUID()}`})});
+   const d=await r.json();
+   if(!r.ok){setError(d.error||'Review failed.');return}setReports(v=>{const next={...v};delete next[pair.id];return next});await load();
+  }catch{setError('Unable to confirm the decision. Refresh the QA queue before retrying.')}finally{setBusy('')}
  }
  return <main style={{maxWidth:1100,margin:'0 auto',padding:'32px 20px'}}>
   <div className="logo">PAIR<span>VOICE</span></div><p className="eyebrow">ADMIN · QA</p><h1>Review <em>without bypassing history.</em></h1>

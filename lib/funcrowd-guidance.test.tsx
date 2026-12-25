@@ -43,7 +43,7 @@ describe('FunCrowd guided participant operations',()=>{
   expect(card).toContain('role="status"');
   const guide=renderToStaticMarkup(<PublicGuide lang={lang} kind="participant"/>);
   const integration=renderToStaticMarkup(<PublicGuide lang={lang} kind="integration"/>);
-  expect(guide).toContain('id="funcrowd-setup"');expect(guide).toContain('id="funcrowd-topics"');expect(guide).toContain('id="funcrowd-corrections"');expect(guide).toContain('One-click upload');
+  expect(guide).toContain('id="funcrowd-setup"');expect(guide).toContain('id="funcrowd-topics"');expect(guide).toContain('id="funcrowd-corrections"');expect(guide).toContain('One-click upload');expect(guide).toContain('fcHelpDiagram');
   expect(integration).toContain('id="guidance"');expect(integration).toContain('GET /api/opportunities');
  });
 });
