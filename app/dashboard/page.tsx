@@ -5,6 +5,8 @@ import {dashboardPath,signinPath,signupFromNext,uiLanguage,queryValue,localPath,
 import {sessionClient,serviceClient} from '../../lib/supabase-server';
 import PartnerPoolButton from '../../components/PartnerPoolButton';
 import WorkAccessCard from '../../components/WorkAccessCard';
+import FunCrowdGuidance from '../../components/FunCrowdGuidance';
+import {isFunCrowd} from '../../lib/funcrowd-phase1';
 import ExistingPartnerLink from '../../components/ExistingPartnerLink';
 import CampaignConsentCard from '../../components/CampaignConsentCard';
 import ReturningGigCard from '../../components/ReturningGigCard';
@@ -39,7 +41,7 @@ export default async function Dashboard({searchParams}:{searchParams?:Promise<Qu
  const enrollmentIds=(enrollments||[]).map(e=>e.id);
  const {data:members,error:membersError}=enrollmentIds.length?await db.from('pair_members').select('pair_id').in('enrollment_id',enrollmentIds).eq('active',true):{data:[] as {pair_id:string}[],error:null};
  const pairIds=[...new Set((members||[]).map(m=>m.pair_id))];
- const {data:allActivePairs,error:pairsError}=pairIds.length?await db.from('pairs').select('id,public_code,state,campaigns(name,slug)').in('id',pairIds):{data:[] as any[],error:null};
+ const {data:allActivePairs,error:pairsError}=pairIds.length?await db.from('pairs').select('id,public_code,state,campaigns(name,slug,provider)').in('id',pairIds):{data:[] as any[],error:null};
  const pairs=allActivePairs||[];
  const campaignOf=(row:any)=>Array.isArray(row.campaigns)?row.campaigns[0]:row.campaigns;
  const recordingPairs=pairs.filter((pair:any)=>workPairStates.includes(pair.state));
@@ -79,8 +81,9 @@ export default async function Dashboard({searchParams}:{searchParams?:Promise<Qu
    <p><a className="experienceLink" href={localPath('/guide',{lang})}>{x.guide} →</a></p>
   </section>
   {partnerPairs.length>0&&<section id="existing-partner" className="taskSection taskSectionPriority"><div className="opportunityGrid">{partnerPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return campaign?.slug?<ExistingPartnerLink key={pair.id} campaignSlug={campaign.slug} campaignName={participantCampaignName(campaign.name,lang)} lang={lang}/>:null})}</div></section>}
-  {workPairs.length>0&&<section id="active-work" className="taskSection taskSectionPriority"><div className="opportunityGrid">{workPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return <WorkAccessCard key={pair.id} pairId={pair.id} pairCode={pair.public_code} state={pair.state} campaignName={participantCampaignName(campaign?.name,lang)} {...{lang}}/>})}</div></section>}
+  {workPairs.length>0&&<section id="active-work" className="taskSection taskSectionPriority"><div className="opportunityGrid">{workPairs.map((pair:any)=>{const campaign=Array.isArray(pair.campaigns)?pair.campaigns[0]:pair.campaigns;return <WorkAccessCard key={pair.id} pairId={pair.id} pairCode={pair.public_code} state={pair.state} provider={campaign?.provider} campaignName={participantCampaignName(campaign?.name,lang)} {...{lang}}/>})}</div></section>}
   {preparingCampaigns.length>0&&<section id="campaign-consent" className="taskSection"><h2>{x.consent}</h2><div className="opportunityGrid">{preparingCampaigns.map(c=><CampaignConsentCard key={c.slug} campaignSlug={c.slug} campaignName={participantCampaignName(c.name,lang)} lang={lang}/>)}</div></section>}
+  {pairedPairs.concat(partnerPairs).filter((pair:any)=>isFunCrowd(campaignOf(pair)?.provider)).map((pair:any)=><FunCrowdGuidance key={'guide:'+pair.id} pairId={pair.id} lang={lang} standalone/>)}
   {pausedPairs.length>0&&<section className="taskSection"><h2>{x.paused}</h2><p>{x.pausedCopy}</p>{pausedPairs.map((pair:any)=><p key={pair.id}>{participantCampaignName(campaignOf(pair)?.name,lang)} · {x.onHold}</p>)}</section>}
   <section id="new-gigs" className="taskSection experienceSection"><h2>{x.newGigs}</h2><p>{x.newGigsCopy}</p>
    {!historyAvailable?<p role="alert">{x.historyUnavailable}</p>:hasOpen?<p>{x.finishFirst}</p>:recommendations.length?<div className="opportunityGrid">{recommendations.map(o=><ReturningGigCard key={o.slug} slug={o.slug} name={participantCampaignName(o.name,lang)} sessionCount={o.sessionCount} lang={lang}/>)}</div>:<p>{x.noGigs}</p>}

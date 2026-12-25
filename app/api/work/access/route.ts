@@ -2,9 +2,11 @@ import {campaignVisible} from '../../../../lib/qa-campaign';
 import {NextRequest,NextResponse} from 'next/server';
 import {sessionClient,serviceClient} from '../../../../lib/supabase-server';
 import {workDevice,selectedWorkDestination} from '../../../../lib/work-access';
+import {isFunCrowd} from '../../../../lib/funcrowd-phase1';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const codes:Record<string,string>={
+ guidance_uploads_incomplete:'Save all verified FunCrowd uploads for the current attempt before reporting completion.',
  provider_launch_destination_missing:'Provider launch destination is not configured for this device.',
  readiness_gates_incomplete:'Work is paused until all readiness checks pass.',
  work_member_forbidden:'Forbidden',
@@ -36,10 +38,10 @@ async function context(pairId:string,host:string|null){
  if(!member)return null;
  const {data:pair,error:pairError}=await db.from('pairs').select('campaign_id,campaign_version_id').eq('id',pairId).maybeSingle();
  if(pairError||!pair)return null;
- const {data:campaign,error:campaignError}=await db.from('campaigns').select('slug').eq('id',pair.campaign_id).maybeSingle();
+ const {data:campaign,error:campaignError}=await db.from('campaigns').select('slug,provider').eq('id',pair.campaign_id).maybeSingle();
  const {data:version,error:versionError}=await db.from('campaign_versions').select('rules').eq('id',pair.campaign_version_id).maybeSingle();
  if(campaignError||versionError||!campaign||!version||!campaignVisible(campaign.slug,version.rules,host))return null;
- return {db,participant};
+ return {db,participant,userId:data.user.id,provider:campaign.provider};
 }
 
 export async function GET(req:NextRequest){
@@ -69,7 +71,9 @@ export async function POST(req:NextRequest){
   const attempt=Number(b.attemptNumber);
   if(!uuid.test(runId)||!['START','SUBMIT'].includes(action)||!Number.isInteger(attempt)||attempt<1)
    return NextResponse.json({error:'pairId, runId, attempt and START/SUBMIT action are required.'},{status:400});
-  const {data,error}=await ctx.db.rpc('participant_transition_work_provider_run',{
+  const {data,error}=action==='SUBMIT'&&isFunCrowd(ctx.provider)?await ctx.db.rpc('submit_funcrowd_guided',{
+   p_auth_user_id:ctx.userId,p_pair_id:pairId,p_run_id:runId,p_attempt:attempt,p_device:device
+  }):await ctx.db.rpc('participant_transition_work_provider_run',{
    p_participant_id:ctx.participant.id,p_pair_id:pairId,p_run_id:runId,p_action:action,p_attempt_number:attempt,p_device:device
   });
   if(error){console.error('Work access transition:',error.message);return workError(error.message)}
