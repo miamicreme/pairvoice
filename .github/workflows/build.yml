@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           for cycle in 1 2 3; do
-            npm test -- lib/paypal-settlement.test.ts lib/paypal-outcome.test.ts lib/payout-recipient.test.ts
+            npm test -- lib/paypal-settlement.test.ts lib/paypal-outcome.test.ts lib/payout-recipient.test.ts lib/paypal-recovery.test.ts
           done
       - name: Production build
         run: npm run build
@@ -109,5 +109,7 @@ jobs:
           done
       - name: Backup and restore drill
         run: docker exec -i -e PGPASSWORD=postgres "${{ job.services.postgres.id }}" bash -s < scripts/verify-backup-restore.sh
+      - name: Production 0042 upgrade and rollback rehearsal — three cycles
+        run: bash scripts/verify-production-upgrade.sh
       - name: Verify concurrent existing-partner requests
         run: bash scripts/verify-existing-partner-concurrency.sh

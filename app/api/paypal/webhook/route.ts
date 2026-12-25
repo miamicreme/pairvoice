@@ -36,13 +36,14 @@ export async function POST(req:NextRequest){
    if(settlement.outcome!==attempt.state){console.error('PAYOUT_TERMINAL_OUTCOME_REVIEW_REQUIRED',attemptId,settlement.status);return NextResponse.json({error:'Terminal payout outcome requires review.'},{status:409})}
    return NextResponse.json({ok:true,duplicate:true});
   }
-  const {error}=await db.rpc('reconcile_payout_attempt',{
+  const {data:resolution,error}=await db.rpc('reconcile_verified_paypal_attempt',{
    p_attempt_id:attemptId,p_outcome:settlement.outcome,p_provider_reference:settlement.itemId,
    p_result_metadata:{paypal_event_id:event.id||null,paypal_event_type:type,paypal_item_id:settlement.itemId,paypal_batch_id:settlement.batchId,transaction_status:settlement.status},
    p_last_error:settlement.outcome==='SUCCEEDED'?null:settlement.status,
-   p_actor_user_id:null,p_actor_label:'SYSTEM:PAYPAL_WEBHOOK',p_reason:'Verified PayPal item details and signed webhook'
+   p_actor_label:'SYSTEM:PAYPAL_WEBHOOK',p_reason:'Verified PayPal item details and signed webhook'
   });
   if(error)throw new Error('payout_reconcile_failed');
-  return NextResponse.json({ok:true});
+  if(resolution?.conflict)return NextResponse.json({error:'Terminal payout outcome requires review.'},{status:409});
+  return NextResponse.json({ok:true,duplicate:resolution?.duplicate===true});
  }catch(e){console.error('PAYPAL_RECONCILIATION_ERROR',e instanceof Error?e.message:'unknown');return NextResponse.json({error:'Unable to reconcile payout webhook.'},{status:503})}
 }
