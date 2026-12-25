@@ -5,6 +5,7 @@ import {subsystemEnabled} from '../../../../lib/subsystem-controls';
 import {resolvePayPalRecipient} from '../../../../lib/payout-recipient';
 import {sandboxRecipientAllowed} from '../../../../lib/paypal-settlement';
 import {classifyPayPalSubmitError} from '../../../../lib/paypal-outcome';
+import {recoverPayPalAttempt,recoverKnownPayPalPayouts} from '../../../../lib/paypal-recovery';
 
 function authorized(req:NextRequest){
  const expected=process.env.PAIRVOICE_INTERNAL_SECRET||process.env.CRON_SECRET;
@@ -28,7 +29,19 @@ export async function POST(req:NextRequest){
  // Never claim a payout attempt when the provider cannot safely submit/reconcile.
  if(!paypalPayoutsConfigured())return NextResponse.json({error:'PayPal payout configuration is incomplete or unsafe.'},{status:503});
  const db=serviceClient();
- if(!await subsystemEnabled(db,'PAYOUT'))return NextResponse.json({ok:true,paused:true,processed:0});
+ // Explicit recovery (provider console batch ID) is read-only at PayPal and never
+ // submits a new transfer, even with the worker's submission switch enabled.
+ const body=await req.json().catch(()=>null);
+ if(body?.reconcileOnly===true){
+  if(typeof body.attemptId!=='string'||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.attemptId)||typeof body.batchId!=='string'||! /^[A-Za-z0-9]{1,30}$/.test(body.batchId))return NextResponse.json({error:'Invalid recovery identifiers.'},{status:400});
+  try{const recovery=await recoverPayPalAttempt(db,body.attemptId,body.batchId);return NextResponse.json({ok:['reconciled','already_settled'].includes(recovery),recovery},{status:['reconciled','already_settled'].includes(recovery)?200:409});}
+  catch{return NextResponse.json({error:'Recovery could not verify provider evidence.'},{status:503});}
+ }
+ // Poll existing transfers even while new requests are paused. A missing batch
+ // or any uncertain/negative result stays reserved for finance review.
+ let recovery;
+ try{recovery=await recoverKnownPayPalPayouts(db);}catch(e){console.error('PAYPAL_RECOVERY_QUEUE_ERROR',e instanceof Error?e.message:'unknown');recovery={checked:0,reconciled:0,held:0,errors:1};}
+ if(!await subsystemEnabled(db,'PAYOUT'))return NextResponse.json({ok:true,paused:true,processed:0,recovery});
  if((process.env.PAYPAL_MODE||'sandbox').toLowerCase()==='sandbox'&&!process.env.PAYPAL_SANDBOX_RECIPIENT?.trim())return NextResponse.json({error:'Sandbox recipient allowlist is required.'},{status:503});
  const {data:attempts,error}=await db.from('provider_payout_attempts')
   .select('id,payout_id,idempotency_key,provider_reference')
@@ -108,5 +121,5 @@ export async function POST(req:NextRequest){
   }
   submitted++;
  }
- return NextResponse.json({ok:true,processed:(attempts||[]).length,submitted,failed,uncertain,retry,skipped});
+ return NextResponse.json({ok:true,processed:(attempts||[]).length,submitted,failed,uncertain,retry,skipped,recovery});
 }

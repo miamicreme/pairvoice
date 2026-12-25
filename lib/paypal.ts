@@ -95,3 +95,12 @@ export async function fetchPayPalPayoutItem(itemId:string){
  if(!r.ok)throw new Error(`paypal_item_${r.status}`);
  return await r.json();
 }
+
+// A GET cannot submit a payout. Only the configured provider origin is trusted.
+export async function fetchPayPalPayoutBatch(batchId:string){
+ if(!/^[A-Za-z0-9]{1,30}$/.test(batchId))throw new Error('paypal_invalid_batch_id');
+ const token=await accessToken();
+ const r=await fetch(`${paypalBaseUrl()}/v1/payments/payouts/${batchId}?page=1&page_size=10&total_required=true`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+ if(!r.ok)throw new Error(`paypal_batch_${r.status}`);
+ return await r.json();
+}

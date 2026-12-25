@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 begin;
 do $$
-declare p uuid; q uuid; m uuid; paypal_method uuid; a uuid; b uuid; c uuid; d uuid; attempt uuid; manual_attempt uuid;
+declare p uuid; q uuid; m uuid; paypal_method uuid; a uuid; b uuid; c uuid; d uuid; attempt uuid; manual_attempt uuid; failed_attempt uuid; outcome jsonb;
 begin
  insert into participants(first_name,email,country_code,primary_language_code) values('Routing QA','routing-qa@example.test','US','en') returning id into p;
  insert into participants(first_name,email,country_code,primary_language_code) values('Routing QA 2','routing-qa2@example.test','US','en') returning id into q;
@@ -26,10 +26,22 @@ begin
  -- Unknown outcomes remain reserved; payment and retries cannot duplicate the debit.
  perform reconcile_payout_attempt(attempt,'UNKNOWN',null,'{}',null,null,'TEST','Timeout');
  if participant_available_balance(p,'USD')<>3000 then raise exception 'reservation_incorrect'; end if;
- perform reconcile_payout_attempt(attempt,'SUCCEEDED','routing-test-provider-ref','{}',null,null,'TEST','Confirmed test');
- perform reconcile_payout_attempt(attempt,'SUCCEEDED','routing-test-provider-ref','{}',null,null,'TEST','Repeated test');
+ update provider_payout_attempts set submit_claimed_at=now() where id=attempt;
+ perform reconcile_verified_paypal_attempt(attempt,'SUCCEEDED','routing-test-provider-ref','{}',null,'TEST','Confirmed test');
+ outcome:=reconcile_verified_paypal_attempt(attempt,'SUCCEEDED','routing-test-provider-ref','{}',null,'TEST','Repeated test');
+ if outcome->>'duplicate'<>'true' then raise exception 'duplicate_not_detected'; end if;
+ outcome:=reconcile_verified_paypal_attempt(attempt,'FAILED','routing-test-provider-ref','{}','contradiction','TEST','Contradictory callback');
+ if outcome->>'conflict'<>'true' then raise exception 'contradictory_terminal_not_detected'; end if;
  if (select count(*) from ledger_entries where payout_id=a and entry_type='PAYOUT')<>1 then raise exception 'duplicate_debit'; end if;
  if participant_available_balance(p,'USD')<>3000 then raise exception 'settlement_balance_incorrect'; end if;
+ insert into participant_payout_methods(participant_id,provider,provider_recipient_reference,label,status,is_default) values(p,'PAYPAL','routing-new@example.test','New test PayPal','VERIFIED',true) returning id into m;
+ d:=request_participant_payout(p,1000,'USD','routing:req4');
+ failed_attempt:=create_payout_attempt(d,'routing:attempt4',null,'TEST');
+ update provider_payout_attempts set submit_claimed_at=now() where id=failed_attempt;
+ perform reconcile_verified_paypal_attempt(failed_attempt,'FAILED','routing-failed-ref','{}','definite failure','TEST','Provider definitive failure');
+ outcome:=reconcile_verified_paypal_attempt(failed_attempt,'SUCCEEDED','routing-failed-ref','{}',null,'TEST','Contradiction must require review');
+ if outcome->>'conflict'<>'true' or (select state from payouts where id=d)<>'FAILED' or exists(select 1 from ledger_entries where payout_id=d and entry_type='PAYOUT') then raise exception 'failed_attempt_reopened'; end if;
+ if has_function_privilege('anon','public.reconcile_verified_paypal_attempt(uuid,text,text,jsonb,text,text,text)','execute') or has_function_privilege('authenticated','public.reconcile_verified_paypal_attempt(uuid,text,text,jsonb,text,text,text)','execute') then raise exception 'public_verified_paypal_rpc'; end if;
  if has_function_privilege('anon','public.create_payout_attempt(uuid,text,uuid,text)','execute') or has_function_privilege('authenticated','public.request_participant_payout(uuid,integer,text,text)','execute') then raise exception 'public_payout_rpc'; end if;
 end $$;
 rollback;
