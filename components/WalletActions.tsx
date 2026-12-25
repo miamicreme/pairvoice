@@ -6,7 +6,7 @@ import {walletStorageKey} from '../lib/wallet-summary';
 
 type Method={id:string;provider:string;label?:string|null;status:string;is_default:boolean};
 
-export default function WalletActions({availableCents,currency,methods,lang='en',requestScope}:{availableCents:number;currency:string;methods:Method[];lang?:UiLanguage;requestScope:string}){
+export default function WalletActions({availableCents,currency,methods,lang='en',requestScope,payoutPaused=false}:{availableCents:number;currency:string;methods:Method[];lang?:UiLanguage;requestScope:string;payoutPaused?:boolean}){
  const t=participantCopy(lang).actions;
  const payoutKey=useRef<{scope:string;key:string}|null>(null),inFlight=useRef(false);
  const storageKey=walletStorageKey(requestScope,currency,availableCents);
@@ -41,7 +41,7 @@ export default function WalletActions({availableCents,currency,methods,lang='en'
   payoutKey.current=null;
  }
  async function requestPayout(){
-  if(availableCents<=0||!verified||!storageKey||inFlight.current)return;
+  if(payoutPaused||availableCents<=0||!verified||!storageKey||inFlight.current)return;
   inFlight.current=true;setBusy(true);setStatus('');
   let reloading=false;
   try{
@@ -54,12 +54,13 @@ export default function WalletActions({availableCents,currency,methods,lang='en'
  return <section className="walletAction" lang={lang}>
   <small>{t.next}</small><h2>{verified?(availableCents>0?t.getPaid:t.ready):pending?t.verifying:t.setup}</h2>
   {verified?<><p><strong>{providerLabel(verified.provider,lang)}</strong> · {t.verified} ✓</p>
-   <button type="button" onClick={requestPayout} disabled={busy||availableCents<=0||!storageKey}>{busy?t.saving:availableCents>0?<>{t.requestBalance} →</>:t.noBalance}</button></>:
+   <button type="button" onClick={requestPayout} disabled={busy||payoutPaused||availableCents<=0||!storageKey}>{busy?t.saving:availableCents>0?<>{t.requestBalance} →</>:t.noBalance}</button></>:
    <><p>{pending?t.verifyingCopy:t.setupCopy}</p>
    {!pending&&<><label>{t.method}<select value={provider} onChange={e=>setProvider(e.target.value)}><option value="PAYPAL">PayPal</option><option value="CASH_APP">Cash App</option><option value="MANUAL">{t.other}</option></select></label>
    <label>{t.recipient}<input value={recipient} onChange={e=>setRecipient(e.target.value)} autoComplete="off" placeholder={provider==='PAYPAL'?t.paypalEmail:t.payoutRecipient}/></label>
    <details className="walletOptional"><summary>{t.addLabel}</summary><label>{t.label}<input value={label} onChange={e=>setLabel(e.target.value)} placeholder={t.labelPlaceholder}/></label></details>
    <button type="button" onClick={saveMethod} disabled={busy||!recipient.trim()}>{busy?t.saving:<>{t.save} →</>}</button></>}</>}
+  {payoutPaused&&<p role="status">{lang==='es'?'Las solicitudes de pago están temporalmente en pausa.':'Payout requests are temporarily paused.'}</p>}
   <small className="walletSecurity">🔒 {t.encrypted}</small>
   {status&&<p role="status">{status}</p>}
  </section>;

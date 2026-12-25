@@ -86,3 +86,12 @@ export async function verifyPayPalWebhook(headers:Headers,event:unknown){
  const payload=await r.json().catch(()=>({})) as {verification_status?:string};
  return r.ok&&payload.verification_status==='SUCCESS';
 }
+
+// Fetch only the item from the trusted configured PayPal API origin.
+export async function fetchPayPalPayoutItem(itemId:string){
+ if(!/^[A-Za-z0-9]{1,30}$/.test(itemId))throw new Error('paypal_invalid_item_id');
+ const token=await accessToken();
+ const r=await fetch(`${paypalBaseUrl()}/v1/payments/payouts-item/${itemId}`,{headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+ if(!r.ok)throw new Error(`paypal_item_${r.status}`);
+ return await r.json();
+}

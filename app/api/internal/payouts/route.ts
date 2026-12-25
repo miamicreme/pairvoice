@@ -3,6 +3,7 @@ import {serviceClient} from '../../../../lib/supabase-server';
 import {createPayPalPayout,paypalPayoutsConfigured} from '../../../../lib/paypal';
 import {subsystemEnabled} from '../../../../lib/subsystem-controls';
 import {resolvePayPalRecipient} from '../../../../lib/payout-recipient';
+import {sandboxRecipientAllowed} from '../../../../lib/paypal-settlement';
 import {classifyPayPalSubmitError} from '../../../../lib/paypal-outcome';
 
 function authorized(req:NextRequest){
@@ -28,6 +29,7 @@ export async function POST(req:NextRequest){
  if(!paypalPayoutsConfigured())return NextResponse.json({error:'PayPal payout configuration is incomplete or unsafe.'},{status:503});
  const db=serviceClient();
  if(!await subsystemEnabled(db,'PAYOUT'))return NextResponse.json({ok:true,paused:true,processed:0});
+ if((process.env.PAYPAL_MODE||'sandbox').toLowerCase()==='sandbox'&&!process.env.PAYPAL_SANDBOX_RECIPIENT?.trim())return NextResponse.json({error:'Sandbox recipient allowlist is required.'},{status:503});
  const {data:attempts,error}=await db.from('provider_payout_attempts')
   .select('id,payout_id,idempotency_key,provider_reference')
   .eq('provider','paypal-payouts').eq('state','PROCESSING').is('provider_reference',null).is('submit_claimed_at',null)
@@ -63,6 +65,10 @@ export async function POST(req:NextRequest){
    failed++;continue;
   }
 
+  if(!sandboxRecipientAllowed(recipient)){
+   await reconcile(db,attempt.id,'UNKNOWN','sandbox_recipient','Sandbox recipient not allowlisted; no provider transfer attempted');
+   uncertain++;continue;
+  }
   let result:any;
   try{
    result=await createPayPalPayout({

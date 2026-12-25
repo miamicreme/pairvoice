@@ -176,3 +176,14 @@ describe('wallet lifetime totals, scope, and fail-closed display',()=>{
   expect(html).not.toContain('Configurar cobros');expect(state.filters.some(x=>x.table==='participant_payout_methods')).toBe(false);
  });
 });
+
+it('labels staging test balances and disables paused payout requests in Spanish',async()=>{
+ const previous=process.env.PAIRVOICE_ENVIRONMENT;
+ try{
+  process.env.PAIRVOICE_ENVIRONMENT='staging';
+  const html=render(await WalletPage({searchParams:Promise.resolve({lang:'es'})}));
+  expect(html).toContain('los saldos y pagos de prueba no representan dinero real');
+  const paused=render(<WalletActions lang="es" availableCents={3000} currency="USD" methods={[{id:'m',provider:'PAYPAL',status:'VERIFIED',is_default:true}]} requestScope={'a'.repeat(64)} payoutPaused/>);
+  expect(paused).toContain('Las solicitudes de pago están temporalmente en pausa');expect(paused).toMatch(/<button[^>]*disabled/);
+ }finally{if(previous===undefined)delete process.env.PAIRVOICE_ENVIRONMENT;else process.env.PAIRVOICE_ENVIRONMENT=previous}
+});

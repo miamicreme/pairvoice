@@ -5,6 +5,7 @@ import {signinPath,localPath,queryValue,uiLanguage,dashboardPath,type Query} fro
 import {sessionClient,serviceClient} from '../../lib/supabase-server';
 import WalletActions from '../../components/WalletActions';
 import {participantCopy,participantMoney,ledgerLabel,payoutLabel} from '../../lib/participant-copy';
+import {subsystemEnabled} from '../../lib/subsystem-controls';
 import {parseWalletSummary,selectWalletCurrency} from '../../lib/wallet-summary';
 
 export default async function WalletPage({searchParams}:{searchParams?:Promise<Query>}){
@@ -29,6 +30,8 @@ export default async function WalletPage({searchParams}:{searchParams?:Promise<Q
   if(!selected)return unavailable();
   const {currency,availableCents,earnedCents,paidCents,balanceRevision}=selected;
   const requestScope=createHash('sha256').update(JSON.stringify([p.id,currency,balanceRevision])).digest('hex');
+  const payoutEnabled=await subsystemEnabled(db,'PAYOUT');
+  const isStaging=process.env.PAIRVOICE_ENVIRONMENT==='staging'||(process.env.NEXT_PUBLIC_SITE_URL||'').startsWith('https://staging.pairvoice.com');
   const [ledger,payouts,methods]=await Promise.all([
    db.from('ledger_entries').select('id,entry_type,amount_cents,currency,created_at').eq('participant_id',p.id).eq('currency',currency).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(3),
    db.from('payouts').select('id,amount_cents,currency,state,created_at').eq('participant_id',p.id).eq('currency',currency).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1),
@@ -39,11 +42,12 @@ export default async function WalletPage({searchParams}:{searchParams?:Promise<Q
   const latestLedger=historyAvailable?ledger.data||[]:[],latestPayout=historyAvailable?payouts.data?.[0]:null;
   return <main className="walletApp" lang={lang}>
    {top}
+   {isStaging&&<p role="status">{lang==='es'?'Entorno de pruebas: los saldos y pagos de prueba no representan dinero real.':'Test environment: test balances and payouts do not represent real money.'}</p>}
    <nav className="walletCurrency" aria-label={t.currency}><span>{t.currency}: </span>{summaries.map(row=><a key={row.currency} href={localPath('/wallet',{lang,currency:row.currency})} aria-current={row.currency===currency?'page':undefined} style={{marginRight:12}}>{row.currency}</a>)}</nav>
    {currencyUnavailable&&<p role="status">{t.currencyUnavailable} {currency}.</p>}
    <section className="walletBalance"><small>{t.available}</small><strong>{money(availableCents,currency)}</strong><p>{availableCents>0?t.ready:t.earn}</p></section>
    <section className="walletMiniStats"><div><small>{t.earned}</small><strong>{money(earnedCents,currency)}</strong></div><div><small>{t.paid}</small><strong>{money(paidCents,currency)}</strong></div></section>
-   {methodsAvailable?<WalletActions availableCents={availableCents} currency={currency} methods={methods.data||[]} lang={lang} requestScope={requestScope}/>:<p role="alert">{t.methodUnavailable}</p>}
+   {methodsAvailable?<WalletActions availableCents={availableCents} currency={currency} methods={methods.data||[]} lang={lang} requestScope={requestScope} payoutPaused={!payoutEnabled}/>:<p role="alert">{t.methodUnavailable}</p>}
    <details className="walletDetails"><summary>{t.activity} <span>{t.view}</span></summary>
     {!historyAvailable?<p role="alert">{t.historyUnavailable}</p>:<div className="walletActivity">{latestLedger.length?latestLedger.map(x=><div key={x.id}><span>{ledgerLabel(x.entry_type,lang)}</span><strong>{money(x.amount_cents,x.currency)}</strong></div>):<p>{t.empty}</p>}</div>}
     {latestPayout&&<p className="walletLatestPayout">{t.latest}: {money(latestPayout.amount_cents,latestPayout.currency)} · {payoutLabel(latestPayout.state,lang)}</p>}
