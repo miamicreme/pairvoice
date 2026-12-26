@@ -1,14 +1,16 @@
 import {NextRequest,NextResponse} from 'next/server';
+import {pageWindow} from '../../../../lib/admin-console';
 import {requireAdmin} from '../../../../lib/admin-server';
 
-export async function GET(){
+export async function GET(req:NextRequest){
  const admin=await requireAdmin(['SUPER_ADMIN','PAYMENTS']);
  if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});
- const {data,error}=await admin.db.from('participant_payout_methods')
-  .select('id,participant_id,provider,label,status,is_default,created_at,participants(first_name,email,public_code)')
-  .in('status',['PENDING','VERIFIED']).order('created_at',{ascending:true}).limit(100);
+ const {page,size,from,to}=pageWindow(req.nextUrl.searchParams.get('page'));
+ const {data,error,count}=await admin.db.from('participant_payout_methods')
+  .select('id,participant_id,provider,label,status,is_default,created_at,participants(first_name,public_code)',{count:'exact'})
+  .in('status',['PENDING','VERIFIED']).order('created_at',{ascending:true}).order('id',{ascending:true}).range(from,to);
  if(error)return NextResponse.json({error:'Unable to load payout methods.'},{status:500});
- return NextResponse.json({methods:data||[]});
+ return NextResponse.json({methods:data||[],page,size,total:count||0});
 }
 
 // CR-01: status changes go through set_payout_method_status, which verifies or disables the
