@@ -16,6 +16,7 @@ export async function PATCH(req:NextRequest){
   const b=await req.json();
   if(!b.subsystem||typeof b.enabled!=='boolean'||!String(b.reason||'').trim())
    return NextResponse.json({error:'subsystem, enabled and reason are required.'},{status:400});
+  if(String(b.subsystem).toUpperCase()==='PAYOUT'&&b.enabled===true)return NextResponse.json({error:'Payout enablement requires a separate approved finance release procedure.'},{status:409});
   const {error}=await admin.db.rpc('set_subsystem_control',{
    p_subsystem:String(b.subsystem).toUpperCase(),p_enabled:b.enabled,p_reason:String(b.reason),
    p_actor_user_id:admin.user.id,p_actor_label:`ADMIN:${admin.role}`

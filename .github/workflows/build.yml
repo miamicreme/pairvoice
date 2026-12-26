@@ -46,6 +46,12 @@ jobs:
           for cycle in 1 2 3; do
             npm test -- lib/paypal-settlement.test.ts lib/paypal-outcome.test.ts lib/payout-recipient.test.ts lib/paypal-recovery.test.ts
           done
+      - name: Admin console regression — three cycles
+        run: |
+          set -euo pipefail
+          for cycle in 1 2 3; do
+            npm test -- lib/admin-console.test.ts lib/admin-access.test.ts lib/admin-middleware.test.ts
+          done
       - name: Production build
         run: npm run build
       - name: Production dependency audit

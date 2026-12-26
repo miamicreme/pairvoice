@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {requireAdmin} from '../../../../lib/admin-server';
+import {pageWindow} from '../../../../lib/admin-console';
 import {subsystemEnabled} from '../../../../lib/subsystem-controls';
 
 export async function POST(req:NextRequest){
@@ -35,14 +36,18 @@ export async function POST(req:NextRequest){
  }catch(e){console.error(e);return NextResponse.json({error:'Unable to process payout.'},{status:500})}
 }
 
-export async function GET(){
+export async function GET(req:NextRequest){
  const admin=await requireAdmin(['SUPER_ADMIN','PAYMENTS']);
  if(!admin)return NextResponse.json({error:'Forbidden'},{status:403});
- const [{data:payoutRows,error},{data:attemptRows,error:attemptError}]=await Promise.all([
-  admin.db.from('payouts').select('id,participant_id,payout_method_id,amount_cents,currency,state,provider,external_reference,failure_reason,created_at,updated_at,participants(first_name,email,public_code)').order('created_at',{ascending:false}).limit(100),
-  admin.db.from('provider_payout_attempts').select('id,payout_id,provider,state,provider_reference,last_error,created_at,updated_at').order('created_at',{ascending:false}).limit(200)
- ]);
- if(error||attemptError)return NextResponse.json({error:'Unable to load payouts.'},{status:500});
- const latest=new Map<string,any>();for(const a of attemptRows||[]){if(!latest.has(a.payout_id))latest.set(a.payout_id,a)}
- return NextResponse.json({payouts:(payoutRows||[]).map((p:any)=>({...p,latestAttempt:latest.get(p.id)||null}))});
+ const {page,size,from,to}=pageWindow(req.nextUrl.searchParams.get('page'));
+ const filter=req.nextUrl.searchParams.get('state');
+ let query=admin.db.from('payouts').select('id,participant_id,payout_method_id,amount_cents,currency,state,provider,external_reference,failure_reason,created_at,updated_at,participants(first_name,public_code)',{count:'exact'});
+ if(filter==='action')query=query.in('state',['REQUESTED','PROCESSING','FAILED']);
+ const {data:payoutRows,count,error}=await query.order('created_at',{ascending:false}).order('id',{ascending:true}).range(from,to);
+ if(error)return NextResponse.json({error:'Unable to load payouts.'},{status:503});
+ const rows=payoutRows||[];
+ const attempts=rows.length?await admin.db.rpc('admin_latest_payout_attempts',{p_ids:rows.map(p=>p.id)}):{data:[],error:null};
+ if(attempts.error)return NextResponse.json({error:'Unable to load latest payout attempts.'},{status:503});
+ const latest=new Map<string,any>((attempts.data||[]).map((a:any)=>[a.payout_id,a]));
+ return NextResponse.json({page,size,total:count||0,payouts:rows.map(p=>({...p,latestAttempt:latest.get(p.id)||null}))},{headers:{'Cache-Control':'private, no-store'}});
 }

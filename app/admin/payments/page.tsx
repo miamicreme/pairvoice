@@ -8,12 +8,15 @@ const one=(v:any)=>Array.isArray(v)?v[0]:v;
 
 export default function PaymentsConsole(){
  const[methods,setMethods]=useState<Method[]>([]),[payouts,setPayouts]=useState<Payout[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState('');
+ const[methodPage,setMethodPage]=useState(1),[payoutPage,setPayoutPage]=useState(1),[methodTotal,setMethodTotal]=useState(0),[payoutTotal,setPayoutTotal]=useState(0),[loaded,setLoaded]=useState(false),[filter,setFilter]=useState('action');
  const load=useCallback(async()=>{
-  const[rm,rp]=await Promise.all([fetch('/api/admin/payout-methods',{cache:'no-store'}),fetch('/api/admin/payouts',{cache:'no-store'})]);
+  setLoaded(false);setError('');
+  try{const[rm,rp]=await Promise.all([fetch('/api/admin/payout-methods?page='+methodPage,{cache:'no-store'}),fetch('/api/admin/payouts?page='+payoutPage+'&state='+filter,{cache:'no-store'})]);
   const[md,pd]=await Promise.all([rm.json(),rp.json()]);
-  if(!rm.ok||!rp.ok){setError(md.error||pd.error||'Unable to load payments.');return}
-  setMethods(md.methods||[]);setPayouts(pd.payouts||[]);
- },[]);
+  if(!rm.ok||!rp.ok)throw Error(md.error||pd.error||'Unable to load payments.');
+  setMethods(md.methods||[]);setPayouts(pd.payouts||[]);setMethodTotal(md.total||0);setPayoutTotal(pd.total||0);setLoaded(true);
+  }catch(e:any){setMethods([]);setPayouts([]);setError(e.message)}
+ },[methodPage,payoutPage,filter]);
  useEffect(()=>{void load()},[load]);
  async function methodStatus(id:string,status:'VERIFIED'|'DISABLED'){
   const reason=window.prompt(status==='VERIFIED'?'Verification evidence / reason:':'Reason for disabling:');if(!reason)return;
@@ -42,13 +45,13 @@ export default function PaymentsConsole(){
   <div className="logo">PAIR<span>VOICE</span></div><p className="eyebrow">ADMIN · PAYMENTS</p><h1>Payments <em>with reconciliation.</em></h1>
   <p>Verify payout destinations, execute controlled transfers, and reconcile uncertain provider outcomes. Never mark a timeout paid.</p>
   {error&&<p className="error">{error}</p>}
-  <section style={{marginTop:30}}><h2>Payout methods awaiting action</h2><div className="opportunityGrid">
+  <section style={{marginTop:30}}><h2>Payout methods awaiting action</h2><div className="actions"><button disabled={methodPage===1||!!busy} onClick={()=>setMethodPage(p=>p-1)}>Previous</button><span>Page {methodPage} · {methodTotal} methods</span><button disabled={methodPage*50>=methodTotal||!!busy} onClick={()=>setMethodPage(p=>p+1)}>Next</button></div><div className="opportunityGrid">
    {methods.map(m=>{const person=one(m.participants);return <article className="opportunityCard" key={m.id}><small>{m.status}</small><h3>{person?.first_name||'Participant'} · {m.provider}</h3><p>{m.label||'Payout method'} · {person?.public_code||''}</p>
     <div style={{display:'grid',gap:8,marginTop:'auto'}}><button disabled={!!busy} onClick={()=>reveal(m.id)}>Reveal destination</button>{m.status==='PENDING'&&<button disabled={!!busy} onClick={()=>methodStatus(m.id,'VERIFIED')}>Verify method</button>}<button disabled={!!busy} onClick={()=>methodStatus(m.id,'DISABLED')}>Disable method</button></div>
    </article>})}
-   {!methods.length&&<article className="opportunityCard"><h3>No payout methods waiting</h3></article>}
+   {loaded&&!error&&!methods.length&&<article className="opportunityCard"><h3>No payout methods waiting</h3></article>}
   </div></section>
-  <section style={{marginTop:36}}><h2>Payout queue</h2><div className="opportunityGrid">
+  <section style={{marginTop:36}}><h2>Payout queue</h2><div className="actions"><label>Filter <select value={filter} onChange={e=>{setFilter(e.target.value);setPayoutPage(1)}}><option value="action">Requires action</option><option value="all">All history</option></select></label><button disabled={payoutPage===1||!!busy} onClick={()=>setPayoutPage(p=>p-1)}>Previous</button><span>Page {payoutPage} · {payoutTotal} payouts</span><button disabled={payoutPage*50>=payoutTotal||!!busy} onClick={()=>setPayoutPage(p=>p+1)}>Next</button></div><div className="opportunityGrid">
    {payouts.map(p=>{const person=one(p.participants),a=p.latestAttempt;return <article className="opportunityCard" key={p.id}><small>{p.state}</small><h3>{new Intl.NumberFormat('en-US',{style:'currency',currency:p.currency}).format(p.amount_cents/100)}</h3><p>{person?.first_name||'Participant'} · {person?.public_code||''} · {p.provider||'provider pending'}</p>
     {a&&<p>Latest attempt: <strong>{a.state}</strong>{a.last_error?' · '+a.last_error:''}</p>}
     {p.payout_method_id&&<button disabled={!!busy} onClick={()=>reveal(p.payout_method_id!)}>Reveal frozen destination</button>}
@@ -56,7 +59,7 @@ export default function PaymentsConsole(){
     {p.state==='PROCESSING'&&a&&<div style={{display:'grid',gap:8,marginTop:8}}><button disabled={!!busy} onClick={()=>reconcile(p,'SUCCEEDED')}>Confirm provider success</button><button disabled={!!busy} onClick={()=>reconcile(p,'FAILED')}>Confirm provider failure</button><button disabled={!!busy} onClick={()=>reconcile(p,'UNKNOWN')}>Mark outcome unknown</button><button disabled={!!busy} onClick={()=>reconcile(p,'MANUAL_REVIEW')}>Send to manual review</button></div>}
     {p.state==='PAID'&&<p>Provider reference: {p.external_reference||'recorded'}</p>}
    </article>})}
-   {!payouts.length&&<article className="opportunityCard"><h3>No payout requests</h3></article>}
+   {loaded&&!error&&!payouts.length&&<article className="opportunityCard"><h3>No payout requests</h3></article>}
   </div></section>
  </main>;
 }
