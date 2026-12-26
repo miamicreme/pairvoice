@@ -1,0 +1,13 @@
+.prodJoin .joinShell[data-signup-experience="streamlined"]{max-width:560px;grid-template-columns:minmax(0,1fr);gap:16px;padding-top:36px;padding-bottom:56px}
+.prodJoin .joinShell[data-signup-experience="streamlined"] .joinAccountCard{width:100%;min-width:0}
+.prodJoin .signupOffer{padding:14px 0 18px;margin:0 0 18px;border-bottom:1px solid #d4d8d1}
+.prodJoin .signupOffer h1{font-size:clamp(20px,5vw,29px);line-height:1.2;letter-spacing:-.5px;color:#07100e;margin:0 0 10px}
+.prodJoin .signupOffer p{font-size:13px;line-height:1.55;color:#3d4943;margin:6px 0}
+.prodJoin .signupOffer p strong{color:#07100e;font-size:23px}
+.prodJoin .joinAccountCard label:not(.check)>input,.prodJoin .joinAccountCard label>select{font-size:16px;min-height:48px;scroll-margin:24px}
+.prodJoin .joinAccountCard .check{min-height:44px;align-items:flex-start}
+.prodJoin .joinAccountCard .check input{flex:none}
+.prodJoin .joinAccountCard .fieldHelp,.prodJoin .joinAccountCard .consentFinePrint,.prodJoin .joinAccountCard .fieldError{font-size:12px;line-height:1.5}
+.prodJoin .joinAccountCard input[aria-invalid="true"]{outline:2px solid #a82929;outline-offset:1px}
+.prodJoin .joinAccountCard .signupRetry{width:auto;padding:6px 12px;min-height:44px;margin:8px 0}
+@media(max-width:520px){.prodJoin .joinShell[data-signup-experience="streamlined"]{padding:16px 12px 40px}.prodJoin .joinAccountCard{padding:20px}.prodJoin .signupOffer{padding-top:8px}}
