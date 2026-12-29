@@ -1,0 +1,124 @@
+/* Admin is an operational workspace, isolated from the public marketing UI. */
+.admin-app{--admin-bg:#0a1310;--admin-surface:#101c18;--admin-line:#2b3a34;--admin-muted:#a0b1a8;--admin-accent:#b9ff48;--admin-text:#f1f5f0;min-height:100vh;color:var(--admin-text);font-size:14px;line-height:1.45;}
+.admin-app a{color:var(--admin-accent);text-decoration:none}
+.admin-app a:hover{text-decoration:underline}
+.admin-app :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--admin-accent);outline-offset:3px}
+.admin-app .admin-top{max-width:1440px;margin:auto;padding:14px 24px 0;border-bottom:1px solid var(--admin-line)}
+.admin-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-app .admin-brand{font-size:19px;font-weight:900;letter-spacing:-.7px;color:var(--admin-text);white-space:nowrap;line-height:1.2}
+.admin-brand span{color:var(--admin-accent)}
+.admin-app .admin-brand small{display:inline;font-size:13px;font-weight:500;color:var(--admin-muted);letter-spacing:0;margin:0}
+.admin-identity{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:var(--admin-muted);text-transform:uppercase}
+.admin-environment{padding:3px 7px;background:#25341b;border:1px solid #4a6130;border-radius:5px;color:#d5f9a1}
+.admin-app .admin-navigation{height:auto;min-height:0;display:block;max-width:none;margin:10px 0 0;padding:0;border:0}
+.admin-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.admin-app .admin-tabs a{background:transparent;color:var(--admin-muted);border-radius:6px;padding:10px 11px;font-size:13px;font-weight:600;white-space:nowrap;min-height:40px;display:flex;align-items:center;text-decoration:none}
+.admin-app .admin-tabs a:hover{background:#1a2922;color:var(--admin-text)}
+.admin-app .admin-tabs a[aria-current=page]{color:var(--admin-accent);background:#20321b;box-shadow:inset 0 -2px var(--admin-accent)}
+.admin-app .admin-mobile-nav{display:none}
+.admin-app .admin{max-width:1440px;width:100%;min-width:0;margin:0 auto;padding:22px 24px 48px}
+.admin-app .admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid var(--admin-line)}
+.admin-app h1{font-size:clamp(25px,3.4vw,38px);line-height:1.15;letter-spacing:-.8px;margin:0 0 6px}
+.admin-app h2{font-size:19px;line-height:1.3;letter-spacing:-.3px;margin:0 0 12px}
+.admin-app h3{font-size:16px;line-height:1.3;letter-spacing:0;margin:0 0 4px}
+.admin-app p{color:var(--admin-muted);font-size:14px;line-height:1.45;margin:5px 0 12px;overflow-wrap:anywhere}
+.admin-app small{color:var(--admin-muted);text-align:left;margin:0;font-size:12px;overflow-wrap:anywhere}
+.admin-app :is(.panel,.opportunityCard,.kpi-grid article,.mission-card,.credential-form,.ops-row,.credential-list>div){background:var(--admin-surface);border:1px solid var(--admin-line);border-radius:9px;padding:13px;min-width:0;min-height:0;color:var(--admin-text)}
+.admin-app .panel{margin:0 0 12px}
+.admin-app .opportunityGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-app .opportunityCard{display:flex;gap:5px;justify-content:flex-start}
+.admin-app .opportunityCard h3{max-width:none}
+.admin-app .opportunityCard p{margin:2px 0 5px}
+.admin-app .admin-section{margin:0 0 18px;padding:0}
+.admin-app .actions,.admin-app .admin-toolbar{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.admin-app .actions span{color:var(--admin-muted);font-size:13px}
+.admin-app .admin-toolbar{justify-content:space-between}
+.admin-app :is(button,.card button,.opportunityCard button){width:auto;max-width:100%;align-self:auto;min-height:40px;padding:9px 12px;margin:0;background:#263b20;color:#def6c8;border:1px solid #4a6336;border-radius:6px;font-size:13px;line-height:1.3;font-weight:700;cursor:pointer;white-space:normal}
+.admin-app button:hover:not(:disabled){background:#37542b}
+.admin-app button:disabled{opacity:.48;cursor:not-allowed}
+.admin-app button.admin-primary,.admin-app .admin-quick-link{background:var(--admin-accent);color:#10180d;border-color:var(--admin-accent)}
+.admin-app .admin-quick-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--admin-accent);border-radius:6px;padding:7px 11px;font-size:13px;font-weight:700}
+.admin-app label{display:block;margin:6px 0;font-weight:650;font-size:12px;min-width:0}
+.admin-app :is(input,select,textarea){display:block;width:100%;min-width:0;max-width:100%;margin:4px 0 0;padding:8px 10px;min-height:40px;border:1px solid #42534b;background:#0b1511;color:var(--admin-text);border-radius:6px;font:inherit;font-size:16px;box-shadow:none}
+.admin-app textarea{resize:vertical;min-height:120px}
+.admin-app select{color-scheme:dark}
+.admin-app input::placeholder{color:#8d9b94}
+.admin-app form.actions{align-items:flex-end;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+.admin-app form.actions button{align-self:end;min-width:82px;margin-bottom:6px}
+.admin-app form.actions label{margin:0 0 6px}
+.admin-app .health-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px}
+.admin-app .health-pill{display:flex;align-items:center;gap:6px;white-space:normal;margin:0;padding:7px 9px;font-size:12px;border-radius:6px;border:1px solid #30433a;color:#c8e5ce}
+.admin-app .health-pill::before{content:'';width:7px;height:7px;background:#8bd28d;border-radius:100%;flex:none}
+.admin-app .health-pill[data-enabled=false]{border-color:#73613a;color:#ffe0a0;background:#292419}
+.admin-app .health-pill[data-enabled=false]::before{background:#f8bb54}
+.admin-app .mission-card{margin:0 0 10px;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.admin-app .mission-card h2{margin:0 0 3px}
+.admin-app .mission-card p{margin:0;font-size:12px}
+.admin-app .mission-card>strong{font-size:25px}
+.admin-app .kpi-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.admin-app .kpi-grid article span{font-size:12px;color:var(--admin-muted)}
+.admin-app .kpi-grid article b{font-size:24px;line-height:1.1;margin:6px 0 0}
+.admin-app .admin-pipeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:5px}
+.admin-pipeline>div{display:flex;flex-direction:column;gap:4px;padding:8px 10px;background:var(--admin-bg);border-radius:5px;min-width:0}
+.admin-pipeline b{font-size:19px}
+.admin-app .admin-grid{grid-template-columns:minmax(0,1fr);gap:10px;margin:0}
+.admin-app .credential-layout{grid-template-columns:1fr 1fr;gap:12px}
+.admin-app .credential-form{padding:12px;background:var(--admin-bg);display:grid;align-content:start;gap:4px}
+.admin-app .credential-list{gap:6px}
+.admin-app .credential-list small{margin:4px 0 0}
+.admin-app .ops-list{gap:5px}
+.admin-app .ops-row{display:flex;justify-content:space-between;gap:10px;padding:10px;background:var(--admin-bg)}
+.admin-app .ops-row span,.admin-app .ops-row small{font-size:12px;color:var(--admin-muted);overflow-wrap:anywhere}
+.admin-app .ops-actions{width:170px;flex:0 0 170px;min-width:0}
+.admin-app .ops-actions select{font-size:14px}
+.admin-app .ops-actions button{width:100%;margin-top:4px}
+.admin-app .kicker{font-size:11px;letter-spacing:.3px}
+.admin-app .card{background:var(--admin-surface);color:var(--admin-text);padding:13px;border:1px solid var(--admin-line);border-radius:9px}
+.admin-app .admin-section details,.admin-app details.admin-disclosure{border:1px solid var(--admin-line);background:var(--admin-surface);border-radius:7px;margin:0 0 10px;padding:10px}
+.admin-app summary{cursor:pointer;font-weight:700;min-height:30px;padding:5px 0;color:var(--admin-text)}
+.admin-app details[open]>summary{margin-bottom:7px}
+.admin-app table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}
+.admin-app :is(th,td){padding:9px 10px;text-align:left;border-bottom:1px solid var(--admin-line);vertical-align:top;overflow-wrap:anywhere}
+.admin-app th{color:var(--admin-muted);font-size:12px;font-weight:700;background:var(--admin-bg)}
+.admin-app td{min-width:95px}
+.admin-app tr:last-child td{border-bottom:0}
+.admin-app .error{font-size:14px}
+.admin-app .queue-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.admin-app .queue-actions button{flex:0 1 auto}
+.admin-app .queue-actions .admin-primary{background:var(--admin-accent);color:#10180d;border-color:var(--admin-accent)}
+.admin-app .admin-muted{font-size:12px;color:var(--admin-muted)}
+.admin-app .admin-empty{padding:14px;color:var(--admin-muted);border:1px dashed var(--admin-line);border-radius:7px}
+.admin-app .admin-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+@media(max-width:800px){
+ .admin-app .admin-top{padding:10px 14px 8px}
+ .admin-app .admin-topline{gap:6px}
+ .admin-app .admin-brand{font-size:16px}
+ .admin-app .admin-identity{font-size:10px;gap:5px}
+ .admin-app .admin-tabs{display:none}
+ .admin-app .admin-navigation{margin:7px 0 0}
+ .admin-app .admin-mobile-nav{display:flex;margin:0;align-items:center;gap:8px}
+ .admin-app .admin-mobile-nav span{color:var(--admin-muted);font-size:12px;flex:none}
+ .admin-app .admin-mobile-nav select{margin:0;flex:1;min-height:44px}
+ .admin-app .admin{padding:15px 14px 32px}
+ .admin-app .admin-head{align-items:flex-start;flex-direction:column;gap:6px;padding-bottom:10px;margin-bottom:12px}
+ .admin-app .admin-quick-link,.admin-app button{min-height:44px}
+ .admin-app .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .admin-app .kpi-grid article{padding:9px}
+ .admin-app .kpi-grid article b{font-size:21px}
+ .admin-app .health-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-app .health-pill{font-size:12px;padding:6px 8px}
+ .admin-app .credential-layout{grid-template-columns:1fr}
+ .admin-app .ops-row{flex-wrap:wrap}
+ .admin-app .ops-actions{width:auto;flex:1 1 100%;margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .admin-app .ops-actions>b{margin:0}
+ .admin-app .ops-actions select,.admin-app .ops-actions button{width:auto;flex:1;min-width:110px;margin:0}
+ .admin-app .opportunityGrid{grid-template-columns:minmax(0,1fr)}
+ .admin-app .admin-pipeline{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .admin-app .admin-pipeline small{font-size:11px;line-height:1.25}
+ .admin-app .queue-actions button{flex:1 1 auto}
+}
+@media(max-width:350px){
+ .admin-app .admin-identity{flex-wrap:wrap}
+ .admin-app .kpi-grid,.admin-app .admin-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-app form.actions{grid-template-columns:minmax(0,1fr)}
+}
