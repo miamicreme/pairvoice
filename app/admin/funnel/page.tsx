@@ -8,7 +8,7 @@ export default async function AdminFunnelPage({searchParams}:{searchParams:Promi
  return <main className="admin admin-shell"><h1>Growth funnel</h1>
  <form method="get" className="actions"><label>Period <select name="days" defaultValue={String(days)}>{[7,30,90,365].map(d=><option key={d} value={d}>{d} days</option>)}</select></label><button>Apply</button></form>
  <p>Acquisition telemetry includes anonymous and test browsing in this environment. Authoritative campaign workflow events exclude QA campaigns and events without a campaign or pair reference. Event counts are not a matched user-cohort conversion rate.</p>
- <section className="panel"><h2>{data.uniqueSessions} tracked sessions</h2><div className="opportunityGrid">{stages.map(s=><article key={s} className="opportunityCard"><small>{s.replaceAll('_',' ')}</small><h3>{data.client[s]??data.business[s]??0}</h3></article>)}</div></section>
+ <section className="panel"><h2>{data.uniqueSessions} tracked sessions</h2><div className="admin-pipeline">{stages.map(s=><div key={s}><small>{s.replaceAll('_',' ')}</small><b>{data.client[s]??data.business[s]??0}</b></div>)}</div></section>
  <section className="panel"><h2>Top sources</h2><div style={{overflowX:'auto'}}><table style={{width:'100%'}}><thead><tr><th>Source</th><th>Events</th><th>Signups</th></tr></thead><tbody>{data.sources.map((s:any)=><tr key={s.source}><td>{s.source}</td><td>{s.events}</td><td>{s.signups}</td></tr>)}</tbody></table></div></section>
  </main>;
 }

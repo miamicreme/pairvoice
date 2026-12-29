@@ -42,20 +42,20 @@ export default function QaConsole(){
    if(!r.ok){setError(d.error||'Review failed.');return}setReports(v=>{const next={...v};delete next[pair.id];return next});await load();
   }catch{setError('Unable to confirm the decision. Refresh the QA queue before retrying.')}finally{setBusy('')}
  }
- return <main style={{maxWidth:1100,margin:'0 auto',padding:'32px 20px'}}>
-  <div className="logo">PAIR<span>VOICE</span></div><p className="eyebrow">ADMIN · QA</p><h1>Review <em>without bypassing history.</em></h1>
+ return <main className="admin admin-shell"><h1>QA queue</h1>
   <p>Participant submission is not buyer acceptance. For FunCrowd, verify the current submission against authorized provider evidence before recording client approval; only then can earnings be created.</p>
   {error&&<p className="error">{error}</p>}
-  <div className="opportunityGrid" style={{marginTop:24}}>
-   <div className="actions"><button disabled={page===1||!!busy} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} · {total} pending reviews</span><button disabled={page*50>=total||!!busy} onClick={()=>setPage(p=>p+1)}>Next</button></div>{pairs.map(p=><article className="opportunityCard" key={p.id}><small>{p.state.replaceAll('_',' ')}</small><h3>{p.publicCode}</h3><p>{p.campaign?.name||'Campaign'}</p><p>{p.members.map(m=>m.role+': '+m.name).join(' · ')}</p>
+  <div className="actions"><button disabled={page===1||!!busy} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} · {total} pending reviews</span><button disabled={page*50>=total||!!busy} onClick={()=>setPage(p=>p+1)}>Next</button></div>
+  {!loaded&&!error&&<p role="status">Loading reviews…</p>}
+  <div className="opportunityGrid">{pairs.map(p=><article className="opportunityCard" key={p.id}><small>{p.state.replaceAll('_',' ')}</small><h3>{p.publicCode}</h3><p>{p.campaign?.name||'Campaign'}</p><p>{p.members.map(m=>m.role+': '+m.name).join(' · ')}</p>
     {isFunCrowd(p.campaign?.provider)&&<><button disabled={!!busy} onClick={()=>void getReport(p.id)}>View reported topic status</button>{reports[p.id]&&<div><p>Attempt {reports[p.id].attempt} — participant claims only; independently verify with provider.</p>{reports[p.id].reports.length===0?<p>No participant reports saved for this attempt.</p>:reports[p.id].reports.map(report=><details key={report.role}><summary>Recorder {report.role} · {report.sessions.filter(s=>s.status==='UPLOADED').length}/{reports[p.id].sessionCount} reported uploaded</summary><ol>{report.sessions.map((s,i)=><li key={i}>{s.topic||'Unnamed'} · {formatDuration(s.durationSeconds)} · {s.status.replaceAll('_',' ')}</li>)}</ol></details>)}</div>}</>}
-    {p.state==='REWORK_REQUIRED'?<p>Waiting for the participants to resubmit.</p>:<div style={{display:'grid',gap:8,marginTop:'auto'}}>
-     <button disabled={!!busy} onClick={()=>review(p,'APPROVED')}>{p.state==='CLIENT_QA'?'Approve & create earnings':'Pass internal QA'} →</button>
+    {p.state==='REWORK_REQUIRED'?<p>Waiting for the participants to resubmit.</p>:<div className="queue-actions">
+     <button className="admin-primary" disabled={!!busy} onClick={()=>review(p,'APPROVED')}>{p.state==='CLIENT_QA'?'Approve & create earnings':'Pass internal QA'} →</button>
      <button disabled={!!busy} onClick={()=>review(p,'REWORK_REQUIRED')}>Request rework</button>
      <button disabled={!!busy} onClick={()=>review(p,'REJECTED')}>Reject</button>
     </div>}
    </article>)}
-   {loaded&&!error&&!pairs.length&&<article className="opportunityCard"><h3>QA queue clear</h3><p>No submitted, internal-review, client-review, or rework pairs are waiting.</p></article>}
+   {loaded&&!error&&!pairs.length&&<article className="opportunityCard"><h3>{total===0?'QA queue clear':'No reviews on this page'}</h3><p>{total===0?'No pairs waiting for QA or rework.':'Return to the previous page to view remaining reviews.'}</p></article>}
   </div>
  </main>;
 }
