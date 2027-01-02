@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {sessionClient,serviceClient} from '../../../../lib/supabase-server';
 import {safeReturnPath,languageFromReturnPath,signinPath,signupFromNext} from '../../../../lib/locale-navigation';
-import {isAdminPageReturn,isAuthorizedAdmin} from '../../../../lib/admin-access';
+import {isAdminPageReturn,isAuthorizedAdmin,isConfiguredOwnerEmail} from '../../../../lib/admin-access';
 
 function origin(req:NextRequest){const configured=(process.env.NEXT_PUBLIC_SITE_URL||'').replace(/\/$/,'');return configured&&!/localhost/i.test(configured)?configured:req.nextUrl.origin}
 export async function POST(req:NextRequest){
@@ -21,7 +21,7 @@ export async function POST(req:NextRequest){
   if(isAdminPageReturn(next)){
    const {data:membership,error:membershipError}=await trusted.from('admin_memberships').select('role,active').eq('user_id',user.id).maybeSingle();
    if(membershipError)throw membershipError;
-   if(isAuthorizedAdmin(membership))return NextResponse.redirect(new URL(next,base),303);
+   if(isAuthorizedAdmin(membership)||(user.email_confirmed_at&&isConfiguredOwnerEmail(email,process.env.PAIRVOICE_OWNER_EMAIL)))return NextResponse.redirect(new URL(next,base),303);
    // A non-admin can never get an admin session by requesting an admin return path.
    // Continue the regular participant claim if appropriate; the admin layout denies access.
   }

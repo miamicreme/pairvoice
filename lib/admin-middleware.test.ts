@@ -30,6 +30,12 @@ describe('admin middleware uses verified session rather than Basic auth',()=>{
   expect(result.status).toBe(200);
   expect(result.headers.get('x-middleware-next')).toBe('1');
  });
+ it('forwards a refreshed cookie to downstream server components and the browser',async()=>{
+  mocks.createServerClient.mockImplementation((_u,_k,opts)=>({auth:{getUser:async()=>{opts.cookies.setAll([{name:'test-session',value:'refreshed',options:{path:'/',httpOnly:true}}]);return {data:{user:{id:'verified'}},error:null}}}}));
+  const result=await middleware(new NextRequest('https://stage.example.test/admin',{headers:{cookie:'test-session=stale'}}));
+  expect(result.cookies.get('test-session')?.value).toBe('refreshed');
+  expect(result.headers.get('x-middleware-request-cookie')).toContain('test-session=refreshed');
+ });
  it('fails closed for admin routes without public authentication config',async()=>{
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL','');
   expect((await middleware(new NextRequest('https://stage.example.test/admin'))).status).toBe(503);

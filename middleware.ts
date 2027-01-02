@@ -10,7 +10,13 @@ export async function middleware(req:NextRequest){
  let response=NextResponse.next({request:req});
  const supabase=createServerClient(url,key,{cookies:{
   getAll:()=>req.cookies.getAll(),
-  setAll(items: Array<{name:string;value:string;options?:Record<string, unknown>}>){items.forEach(({name,value,options})=>{req.cookies.set(name,value);response.cookies.set(name,value,options as never);});}
+  setAll(items: Array<{name:string;value:string;options?:Record<string, unknown>}>){items.forEach(({name,value})=>req.cookies.set(name,value));
+   // Rebuild forwarded request headers after refresh so server components receive
+   // the same current session that is being written to the browser.
+   const previous=response.cookies.getAll();
+   response=NextResponse.next({request:req});
+   for(const cookie of previous)response.cookies.set(cookie);
+   items.forEach(({name,value,options})=>response.cookies.set(name,value,options as never));}
  }});
  // The verified Supabase identity is necessary but not sufficient for admin
  // access. Each admin API checks requireAdmin and pages check their server layout.

@@ -14,3 +14,8 @@ export function adminRoute(pathname:string):'page'|'api'|null{
 export function isAdminPageReturn(next:string){
  return adminRoute(new URL(next,'https://pairvoice.invalid').pathname)==='page';
 }
+
+/** This identifies the configured owner only; it never grants a role. */
+export function isConfiguredOwnerEmail(email:unknown,configured:unknown){
+ return typeof email==='string'&&typeof configured==='string'&&configured.trim().length>0&&email.trim().toLowerCase()===configured.trim().toLowerCase();
+}

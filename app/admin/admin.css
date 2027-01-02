@@ -122,3 +122,44 @@
  .admin-app .kpi-grid,.admin-app .admin-pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}
  .admin-app form.actions{grid-template-columns:minmax(0,1fr)}
 }
+/* High-density, action-first operations layout. */
+.admin-app .admin-head p{margin:2px 0 0;font-size:13px}
+.admin-app .admin-section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.admin-app .admin-section-heading h2{margin:0}
+.admin-app .admin-section-heading a,.admin-app .admin-secondary-link{font-size:13px;font-weight:700}
+.admin-app .admin-attention{display:grid;gap:4px;margin-bottom:7px}
+.admin-app .admin-attention-row{display:grid;grid-template-columns:minmax(0,1fr) auto 12px;align-items:center;gap:10px;min-height:44px;padding:8px 10px;color:var(--admin-text);background:var(--admin-bg);border:1px solid var(--admin-line);border-radius:6px;font-weight:600}
+.admin-app .admin-attention-row b{font-size:17px;color:var(--admin-muted)}
+.admin-app .admin-attention-row b[data-attention=true]{color:#ffdc92}
+.admin-app .admin-attention-row>span:last-child{color:var(--admin-accent);font-size:20px}
+.admin-app progress{width:100%;height:7px;margin-top:7px;accent-color:var(--admin-accent)}
+.admin-app .health-pill[data-enabled=unknown]{border-color:#73613a;color:#ffe0a0}
+.admin-app .health-pill[data-enabled=unknown]::before{background:#f8bb54}
+.admin-app .admin-finance{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;margin:0;font-size:13px}
+.admin-app .admin-finance dt{color:var(--admin-muted)}
+.admin-app .admin-finance dd{margin:0;font-weight:700;text-align:right}
+.admin-app .admin-notice{border:1px solid #73613a;background:#292419;color:#ffe0a0;border-radius:7px;padding:10px;margin:8px 0 12px}
+.admin-app .admin-notice p{color:inherit;margin:0}
+.admin-app .admin-review-form{border:1px solid var(--admin-line);background:var(--admin-bg);border-radius:8px;padding:10px;margin:8px 0;display:grid;gap:5px}
+.admin-app .topic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px;margin:6px 0}
+.admin-app .topic-grid label,.admin-app .admin-check{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:5px 6px}
+.admin-app input[type=checkbox]{width:20px;min-width:20px;height:20px;min-height:20px;accent-color:var(--admin-accent);margin:0}
+.admin-app .admin-review-form textarea{min-height:80px}
+.admin-app .admin-responsive-table{width:100%;overflow-x:auto}
+.admin-app .admin-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0}
+.admin-app .admin-pager button,.admin-app .admin-pager a{min-height:44px;display:inline-flex;align-items:center}
+.admin-app .admin-danger{background:#382322;color:#ffd6d0;border-color:#814c48}
+.admin-app .admin-error-retry{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+@media(max-width:800px){
+ .admin-app .admin-head{flex-direction:row;align-items:flex-start;justify-content:space-between}
+ .admin-app .admin-secondary-link{max-width:115px;text-align:right}
+ .admin-app .admin-attention-row{min-height:44px}
+ .admin-app .kpi-grid article span{line-height:1.2;display:block}
+ .admin-app .admin-responsive-table{overflow:visible}
+ .admin-app .admin-responsive-table table,.admin-app .admin-responsive-table tbody,.admin-app .admin-responsive-table tr,.admin-app .admin-responsive-table td{display:block;width:100%;min-width:0}
+ .admin-app .admin-responsive-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .admin-app .admin-responsive-table tr{border:1px solid var(--admin-line);border-radius:8px;margin-bottom:8px;background:var(--admin-surface);padding:5px 10px}
+ .admin-app .admin-responsive-table td{display:grid;grid-template-columns:minmax(100px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--admin-line)}
+ .admin-app .admin-responsive-table td::before{content:attr(data-label);color:var(--admin-muted);font-size:12px;font-weight:600}
+ .admin-app .admin-responsive-table td:first-child{font-weight:700}
+}
