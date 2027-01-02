@@ -46,8 +46,9 @@ export async function GET(req:NextRequest){
  const {data:payoutRows,count,error}=await query.order('created_at',{ascending:false}).order('id',{ascending:true}).range(from,to);
  if(error)return NextResponse.json({error:'Unable to load payouts.'},{status:503});
  const rows=payoutRows||[];
+ const payoutEnabled=await subsystemEnabled(admin.db,'PAYOUT');
  const attempts=rows.length?await admin.db.rpc('admin_latest_payout_attempts',{p_ids:rows.map(p=>p.id)}):{data:[],error:null};
  if(attempts.error)return NextResponse.json({error:'Unable to load latest payout attempts.'},{status:503});
  const latest=new Map<string,any>((attempts.data||[]).map((a:any)=>[a.payout_id,a]));
- return NextResponse.json({page,size,total:count||0,payouts:rows.map(p=>({...p,latestAttempt:latest.get(p.id)||null}))},{headers:{'Cache-Control':'private, no-store'}});
+ return NextResponse.json({page,size,total:count||0,payoutEnabled,payouts:rows.map(p=>({...p,latestAttempt:latest.get(p.id)||null}))},{headers:{'Cache-Control':'private, no-store'}});
 }

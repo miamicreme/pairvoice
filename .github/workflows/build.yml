@@ -50,10 +50,16 @@ jobs:
         run: |
           set -euo pipefail
           for cycle in 1 2 3; do
-            npm test -- lib/admin-console.test.ts lib/admin-access.test.ts lib/admin-middleware.test.ts
+            npm test -- lib/admin-console.test.ts lib/admin-access.test.ts lib/admin-middleware.test.ts lib/admin-ui.test.ts lib/admin-overview.test.tsx
           done
       - name: Production build
         run: npm run build
+      - name: Install isolated admin browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Authenticated admin application and responsive browser checks — three cycles
+        run: python scripts/verify-admin-ui.py --browser
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
 

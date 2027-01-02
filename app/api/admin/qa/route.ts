@@ -40,6 +40,7 @@ export async function POST(req:NextRequest){
   const b=await req.json(),stage=String(b.stage||'').toUpperCase(),decision=String(b.decision||'').toUpperCase();
   if(!b.pairId||!stages.has(stage)||!decisions.has(decision)||!b.idempotencyKey)
    return NextResponse.json({error:'pairId, valid stage/decision, and idempotencyKey are required.'},{status:400});
+  if(['REWORK_REQUIRED','REJECTED'].includes(decision)&&(typeof b.notes!=='string'||!b.notes.trim()||b.notes.length>4000))return NextResponse.json({error:'A review reason is required.'},{status:400});
   if(decision==='REWORK_REQUIRED'){
    const {data:pair,error:pe}=await admin.db.from('pairs').select('campaign_id,campaign_version_id').eq('id',String(b.pairId)).maybeSingle();
    if(pe||!pair)return NextResponse.json({error:'Unable to verify pair campaign.'},{status:409});

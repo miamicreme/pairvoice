@@ -4,7 +4,7 @@ import {serviceClient} from '../../../../lib/supabase-server';
 import {isValidEmail,normalizeEmail} from '../../../../lib/validation';
 import {sendAuthConfirmationEmail} from '../../../../lib/email';
 import {safeReturnPath,languageFromReturnPath} from '../../../../lib/locale-navigation';
-import {isAdminPageReturn} from '../../../../lib/admin-access';
+import {isAdminPageReturn,isConfiguredOwnerEmail} from '../../../../lib/admin-access';
 
 function publicOrigin(req:NextRequest){
  const configured=(process.env.NEXT_PUBLIC_SITE_URL||'').replace(/\/$/,'');
@@ -35,7 +35,7 @@ export async function POST(req:NextRequest){
     const {data:adminExists,error:adminError}=await trusted.rpc('is_active_admin_email',{p_email:email});
     if(adminError)throw adminError;
     // Generic success avoids exposing whether an administrator exists.
-    if(adminExists!==true)return NextResponse.json({ok:true,redirectHost:publicOrigin(req),scannerSafe:true},{headers:{'Cache-Control':'no-store'}});
+    if(adminExists!==true&&!isConfiguredOwnerEmail(email,process.env.PAIRVOICE_OWNER_EMAIL))return NextResponse.json({ok:true,redirectHost:publicOrigin(req),scannerSafe:true},{headers:{'Cache-Control':'no-store'}});
    }else return NextResponse.json({error:'No PairVoice account exists for that email. Create your account first.',code:'PAIRVOICE_ACCOUNT_NOT_FOUND'},{status:404});
   }
 
