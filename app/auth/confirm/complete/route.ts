@@ -28,12 +28,12 @@ export async function POST(req:NextRequest){
   const {data:participant,error:lookupError}=await trusted.from('participants').select('id,auth_user_id').eq('email',email).maybeSingle();
   if(lookupError)throw lookupError;
   if(!participant){
-   await auth.auth.signOut();
+   await auth.auth.signOut({scope:'local'});
    return NextResponse.redirect(new URL(signupFromNext(next,lang),base),303);
   }
   if(participant.auth_user_id&&participant.auth_user_id!==user.id){
    console.error('AUTH_IDENTITY_CONFLICT',{participantId:participant.id,userId:user.id});
-   await auth.auth.signOut();
+   await auth.auth.signOut({scope:'local'});
    return NextResponse.redirect(new URL(signinPath(next,lang,'identity-conflict'),base),303);
   }
 
@@ -46,7 +46,7 @@ export async function POST(req:NextRequest){
 
   return NextResponse.redirect(new URL(next,base),303);
  }catch(e){
-  try{const auth=await sessionClient();await auth.auth.signOut()}catch{}
+  try{const auth=await sessionClient();await auth.auth.signOut({scope:'local'})}catch{}
   console.error('auth confirmation failure',e);
   return NextResponse.redirect(new URL(signinPath(next,lang,'failed'),base),303);
  }

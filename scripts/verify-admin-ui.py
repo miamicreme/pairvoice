@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE='http://127.0.0.1:18301'
 MOCK='http://127.0.0.1:18302'
-ROLES=['SUPER_ADMIN','OPERATIONS','QA_REVIEWER','PAYMENTS','SUPPORT','VIEW_ONLY','NONE']
+ROLES=['SUPER_ADMIN','OPERATIONS','QA_REVIEWER','PAYMENTS','SUPPORT','VIEW_ONLY','NONE','OWNER']
 USERS={r:f'10000000-0000-4000-8000-{i+1:012d}' for i,r in enumerate(ROLES)}
 PAIR='20000000-0000-4000-8000-000000000001'
 CAMPAIGN='30000000-0000-4000-8000-000000000001'
@@ -41,6 +41,7 @@ class Fixture(BaseHTTPRequestHandler):
         if path=='/auth/v1/verify':
             r=payload.get('token_hash','')
             return self.reply(session(r)) if r in ROLES else self.reply({'error':'invalid fixture'},400)
+        if path=='/auth/v1/logout':return self.reply({})
         if path=='/auth/v1/user':
             r=requester(self.headers.get('Authorization',''))
             return self.reply(user(r)) if r else self.reply({'error':'unauthorized'},401)
@@ -50,6 +51,7 @@ class Fixture(BaseHTTPRequestHandler):
             if name=='admin_growth_funnel':return self.reply({'uniqueSessions':1,'client':{},'business':{},'sources':[]})
             if name=='subsystem_is_enabled':return self.reply(False)
             if name=='admin_latest_payout_attempts':return self.reply([])
+            if name=='admin_claim_verified_owner':return self.reply({'ok':True})
             if name=='record_pair_review':
                 if payload.get('p_pair_id')!=PAIR:return self.reply({'message':'Invalid mock pair'},400)
                 reviews.append(payload);return self.reply({'ok':True})
@@ -60,7 +62,7 @@ class Fixture(BaseHTTPRequestHandler):
         if table=='admin_memberships':
             uid=q.get('user_id',[''])[0].removeprefix('eq.')
             r=next((r for r,v in USERS.items() if v==uid),None)
-            records=([{'role':r,'active':True,'user_id':uid}] if r and r!='NONE' else []) if uid else [{'role':'SUPER_ADMIN','active':True,'user_id':USERS['SUPER_ADMIN']}]
+            records=([{'role':r,'active':True,'user_id':uid}] if r and r not in ('NONE','OWNER') else []) if uid else [{'role':'SUPER_ADMIN','active':True,'user_id':USERS['SUPER_ADMIN']}]
         elif table=='subsystem_controls':records=controls
         elif table=='pairs':
             records=[{'id':PAIR,'public_code':'QA-FIXTURE','state':'SUBMITTED','campaign_id':CAMPAIGN,'created_at':NOW,'updated_at':NOW,'campaigns':{'name':'Isolated QA'}}]
@@ -75,12 +77,12 @@ class Fixture(BaseHTTPRequestHandler):
         if 'application/vnd.pgrst.object+json' in self.headers.get('Accept',''):
             return self.reply(records[0] if records else None,total=total)
         return self.reply(records,total=total)
-def http_session(role):
+def http_session(role,expected='Mission Control'):
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     post=urllib.parse.urlencode({'token_hash':role,'type':'magiclink','next':'/admin','lang':'en'}).encode()
     # A signed-in nonadmin fixture has no participant record. Test only supported admin roles.
     with opener.open(urllib.request.Request(BASE+'/auth/confirm/complete',data=post),timeout=20) as response:
-        assert 'Mission Control' in response.read().decode(),f'{role} did not reach the dashboard'
+        assert expected in response.read().decode(),f'{role} did not reach the expected page'
     return opener
 def get(opener,path):
     try:
@@ -111,6 +113,10 @@ def run_http():
                 status,_=get(o,'/api/admin/'+path)
                 assert status==(200 if role in roles else 403),(role,path,status)
                 checks+=1
+        owner=http_session('OWNER','Complete owner setup')
+        status,html=get(owner,'/admin');assert 'Claim configured owner access' in html and 'Mission Control' not in html
+        status,_=get(owner,'/api/admin/payouts');assert status==403
+        checks+=2
         print(f'Authenticated application cycle {cycle+1}: {checks} page/API checks passed',flush=True)
 def run_browser():
     from playwright.sync_api import sync_playwright
@@ -131,12 +137,14 @@ def run_browser():
             else:
                 page.get_by_role('link',name='QA queue').click();page.wait_for_url('**/admin/qa')
             page.get_by_role('button',name='Pass internal QA').click()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'),(width,'QA form overflow')
             page.get_by_label('Review notes (optional)').fill('Isolated fixture verification')
             page.get_by_label('Confirm this recorded review').check()
             page.get_by_role('button',name='Record decision').click()
             page.get_by_text('Review recorded for QA-FIXTURE.').wait_for()
             page.goto(BASE+'/admin/payments')
-            assert page.get_by_role('button',name='Payouts paused').is_disabled(timeout=10000)
+            page.get_by_role('button',name='Payouts paused').wait_for(timeout=10000)
+            assert page.get_by_role('button',name='Payouts paused').is_disabled()
             print(f'Chromium cycle {cycle}: eleven layouts at {width}px, navigation, QA confirmation and payout pause passed',flush=True)
             ctx.close()
         browser.close()
@@ -144,7 +152,7 @@ def run_browser():
 if __name__=='__main__':
     fixture=ThreadingHTTPServer(('127.0.0.1',18302),Fixture)
     threading.Thread(target=fixture.serve_forever,daemon=True).start()
-    env={**os.environ,'NEXT_PUBLIC_SUPABASE_URL':MOCK,'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'fixture-public-key','SUPABASE_SERVICE_ROLE_KEY':'fixture-service-key','PAIRVOICE_ENVIRONMENT':'test','NEXT_PUBLIC_SITE_URL':BASE,'NO_PROXY':'127.0.0.1,localhost','no_proxy':'127.0.0.1,localhost'}
+    env={**os.environ,'NEXT_PUBLIC_SUPABASE_URL':MOCK,'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY':'fixture-public-key','SUPABASE_SERVICE_ROLE_KEY':'fixture-service-key','PAIRVOICE_ENVIRONMENT':'test','PAIRVOICE_OWNER_EMAIL':'owner@fixture.invalid','NEXT_PUBLIC_SITE_URL':BASE,'NO_PROXY':'127.0.0.1,localhost','no_proxy':'127.0.0.1,localhost'}
     with open('/tmp/pairvoice-admin-fixture.log','w') as log:
         server=subprocess.Popen(['node','node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','18301'],env=env,stdout=log,stderr=log)
         try:
